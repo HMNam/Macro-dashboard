@@ -1,0 +1,38 @@
+name: Update Macro Feeds
+
+on:
+  schedule:
+    - cron: '0 22 * * 1-5' # 평일 KST 07:00 (UTC 22:00) 자동 수집
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run feed updater
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: python3 scripts/update_feeds.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/feeds/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-update macro & risk feeds ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "No feed changes."
+          fi

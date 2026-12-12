@@ -1206,3 +1206,46 @@ mark.eg-key { background: rgba(255, 107, 107, 0.16); color: #ff8b8b; border-radi
   .banner-actions { width: 100%; }
   .banner-actions .mm-btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ---------- 정채진 멘토 매크로 신호등 (.jcj-*) ---------- */
+.mm-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .mm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .mm-grid-4 { grid-template-columns: 1fr; } }
+
+.jcj-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.jcj-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+.jcj-stance { display: flex; align-items: center; gap: 8px; }
+.jcj-card {
+  background: var(--mm-surface-2);
+  border: 1px solid var(--mm-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jcj-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.jcj-k { font-size: 12px; font-weight: 600; color: var(--mm-text-2); }
+.jcj-big { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; color: var(--mm-text); }
+.jcj-meta { font-size: 12px; color: var(--mm-text-2); line-height: 1.5; margin-top: 2px; border-top: 1px solid var(--mm-line); padding-top: 6px; }
+.jcj-mini-input {
+  width: 64px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--mm-line-strong);
+  background: var(--mm-bg);
+  color: var(--mm-text);
+  font-size: 12px;
+}
+.jcj-subbox {
+  background: var(--mm-surface-2);
+  border: 1px solid var(--mm-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.jcj-subhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+.jcj-checklist { display: flex; flex-direction: column; gap: 7px; }
+.jcj-check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--mm-text-2); cursor: pointer; }
+.jcj-check-row input { margin-top: 3px; accent-color: var(--mm-blue); }
+.jcj-bullets { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--mm-text-2); }
+.jcj-bullets b { color: var(--mm-text); }

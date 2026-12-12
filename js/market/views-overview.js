@@ -1,13 +1,12 @@
 /* =========================================================
    뷰: 개요
    ---------------------------------------------------------
-   개요는 아래 네 개 박스만 담당한다.
+   개요는 아래 다섯 영역을 담당한다.
      1) 리스크 핵심 배지        → MMRiskView
-     2) CNN Fear & Greed        → MMFngView
-     3) 정성적 지표 체크리스트  → MMMarketPanels
-     4) 정량적 지표 흐름        → MMMarketPanels
-   (KPI 카드 · 코멘트 · 도넛 요약 · 스냅샷 비교 · 포지셔닝 요약은
-    탭 단순화와 함께 화면에서 제거되었다.)
+     2) 정채진 매크로 신호등    → MMJcjView
+     3) CNN Fear & Greed        → MMFngView
+     4) 정성적 지표 체크리스트  → MMMarketPanels
+     5) 정량적 지표 흐름        → MMMarketPanels
    ========================================================= */
 (function (global) {
   'use strict';
@@ -15,11 +14,18 @@
   global.MMViewOverview = {
     render: function (snapshot) {
       renderRiskBadges();
+      renderJcj();
       renderFng();
       renderPanels(snapshot);
       kickExt(snapshot);
     }
   };
+
+  function renderJcj() {
+    var jv = global.MMJcjView;
+    if (!jv || typeof jv.ensure !== 'function') return;
+    jv.ensure();
+  }
 
   /* CNN Fear & Greed — 매일 1건씩 DB 에 누적한다.
      스냅샷과 무관한 외부 지표라 먼저 그리고, 수집이 끝나면 스스로 다시 그린다. */
