@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시장 모니터링 대시보드 | 개요 · 김영익 경제지표 · 포지셔닝</title>
+<meta name="description" content="리스크 배지 · CNN Fear & Greed · 정성·정량 지표를 자동 수집으로 갱신하는 시장 모니터링 대시보드">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/market.css">
+</head>
+<body class="mm">
+
+<header class="mm-topbar">
+  <div class="mm-brand">
+    <div class="mm-brand-mark">MM</div>
+    <div>
+      <h1>시장 모니터링 대시보드</h1>
+      <p>Market Monitoring · 개요 / 경제지표 / 포지셔닝</p>
+    </div>
+  </div>
+
+  <div class="mm-topbar-meta" id="topMeta" aria-live="polite"></div>
+
+  <div class="mm-topbar-actions">
+    <button type="button" id="refreshBtn" class="mm-btn mm-btn-ghost" title="서버에서 최신 시점까지 다시 수집">
+      <span aria-hidden="true">⟳</span> 새로고침
+    </button>
+  </div>
+</header>
+
+<nav class="mm-tabs" role="tablist" aria-label="대시보드 보기">
+  <button class="mm-tab" role="tab" id="tab-overview" aria-controls="view-overview" aria-selected="true" data-view="overview">개요</button>
+  <button class="mm-tab" role="tab" id="tab-econ" aria-controls="view-econ" aria-selected="false" data-view="econ">김영익 경제지표</button>
+  <button class="mm-tab" role="tab" id="tab-positioning" aria-controls="view-positioning" aria-selected="false" data-view="positioning">포지셔닝</button>
+</nav>
+
+<main class="mm-main">
+
+  <!-- ============ 개요 ============ -->
+  <section class="mm-view" id="view-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="card-head" style="margin:0 0 8px">
+      <h2>리스크 핵심 배지</h2>
+      <span class="sub" id="riskBadgesSub">미국 확정 월말 괴리율 · 한국 섹터 Breadth · 위험 경보</span>
+    </div>
+    <div class="mm-grid mm-grid-3" id="riskBadges" style="margin-bottom:14px"></div>
+    <div id="riskGuide" style="margin-bottom:14px"></div>
+
+    <article class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2>CNN Fear &amp; Greed — 매일 수집</h2>
+        <span class="sub" id="fngSub">수집 대기</span>
+      </div>
+      <p class="small muted" style="margin:0 0 12px">
+        CNN Business 가 공표하는 시장 심리 지수(0~100)를 <b>매일 1건씩 DB 에 누적</b>합니다.
+        CNN 이 제공하는 일별 이력과 누적분을 합쳐 보여주므로, 원천 창이 지나가도 기록은 남습니다.
+      </p>
+      <div class="fng-grid">
+        <div id="fngNow"></div>
+        <div>
+          <div class="chart-wrap" style="height:210px">
+            <canvas id="fngChart" aria-label="CNN Fear and Greed 일별 추이" role="img"></canvas>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <select id="fngRange" class="mm-select" style="flex:0 0 auto" aria-label="표시 기간">
+              <option value="30">최근 30일</option>
+              <option value="90" selected>최근 90일</option>
+              <option value="180">최근 180일</option>
+              <option value="0">전체</option>
+            </select>
+            <button type="button" class="mm-btn mm-btn-small mm-btn-ghost" id="fngRefresh">지금 다시 수집</button>
+          </div>
+        </div>
+      </div>
+      <p class="small muted" style="margin:12px 0 0" id="fngNote"></p>
+    </article>
+
+    <div class="mm-grid mm-grid-2">
+      <article class="card">
+        <div class="card-head">
+          <h2>정성적 지표 체크리스트</h2>
+          <span class="sub" id="qualHeadSub"></span>
+        </div>
+        <div class="ratio" id="qualRatio"></div>
+        <div class="qual-grid" id="qualChecklist" style="margin-top:14px"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>정량적 지표 흐름</h2>
+          <span class="sub" id="seriesChartSub">주기 M(월) · Q(분기) · Y(연)</span>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="seriesSelect">지표 선택</label>
+          <select id="seriesSelect" class="mm-select"></select>
+        </div>
+        <p class="small muted" id="seriesDropNote" style="margin:0 0 10px" hidden></p>
+        <div class="chart-wrap" style="height:260px">
+          <canvas id="seriesChart" aria-label="선택 지표 추이" role="img"></canvas>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 김영익 경제지표 ============ -->
+  <section class="mm-view" id="view-econ" role="tabpanel" aria-labelledby="tab-econ" hidden>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2>김영익 경제지표 — 한눈에 보기</h2>
+        <span class="sub" id="econBigSub">DATA_경제지표 시트 기반</span>
+      </div>
+      <p class="small muted" style="margin:0 0 12px">
+        시트의 <b>D열 지침</b>(<mark class="eg-key">붉은 글씨 = 핵심</mark>)을 각 지표의 최신값과 그 지표 자신의 과거 흐름에 적용했습니다.
+        칩을 누르면 해당 지표로 이동합니다.
+      </p>
+      <div id="econSummary"><div class="empty">계산 중…</div></div>
+    </div>
+
+    <div class="eg-grid" id="econGuideCards"></div>
+
+    <details class="card eg-sources-card" style="margin-top:14px">
+      <summary><b>데이터 출처 점검</b> <span class="small muted">— C열 원 출처가 바뀌어 다시 잡은 파이프라인</span></summary>
+      <div id="econSources" style="margin-top:10px"></div>
+    </details>
+  </section>
+
+  <!-- ============ 포지셔닝 ============ -->
+  <section class="mm-view" id="view-positioning" role="tabpanel" aria-labelledby="tab-positioning" hidden>
+    <p class="small muted" style="margin:0 0 12px">
+      M_포지셔닝 시트는 2022.05에서 멈춰 있어, 같은 정의의 공식 통계로 최신까지 이었습니다.
+      값과 트랜드는 데이터, <span class="tag pos-auto">자동</span> 표시된 시장사이클·심리는 규칙으로 작성한 것이며 원본 문장은 그대로 둡니다.
+    </p>
+    <div class="mm-grid mm-grid-3" id="posCards" style="margin-bottom:14px"></div>
+
+    <div class="mm-grid mm-grid-2" style="margin-bottom:14px">
+      <article class="card">
+        <div class="card-head"><h2>아파트 버블지수 추이</h2><span class="sub">원본 + 공식 지수 재계산</span></div>
+        <div class="chart-wrap" style="height:240px"><canvas id="posBubbleChart" role="img" aria-label="버블지수 추이"></canvas></div>
+        <div class="eg-legend" id="posBubbleLegend"></div>
+        <div class="pos-note" id="posBubbleNote"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>금리 추이</h2><span class="sub">회사채 · 국고채 · 수신 · 미국채</span></div>
+        <div class="chart-wrap" style="height:240px"><canvas id="posRateChart" role="img" aria-label="금리 추이"></canvas></div>
+        <div class="eg-legend" id="posRateLegend"></div>
+        <details class="pos-note" style="margin-top:10px"><summary><b>지표별 원천 · 작성 규칙</b></summary><div id="posSources" style="margin-top:8px"></div></details>
+      </article>
+    </div>
+
+    <article class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2>심리 · 국면 변화 매트릭스</h2>
+        <span class="sub" id="posMatrixSub"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="mm-table" id="posMatrix">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <h2>리스크 관리 상세</h2>
+        <span class="sub">지표 · 이력 · 경보 발생 조건</span>
+      </div>
+      <p class="small muted" style="margin:0 0 12px">
+        미국은 확정 월말 6개 단순평균 괴리율로 공격/방어/경계를 판정하고,
+        한국은 섹터 ETF Breadth·코스피 낙폭·변동성으로 위험 경보를 확인합니다.
+        <b>실데이터가 연결되기 전에는 숫자를 만들어 표시하지 않습니다.</b>
+      </p>
+      <div id="posRisk"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>지표별 상세</h2>
+        <span class="sub">현재값 · 트랜드 · 시장사이클 · 심리</span>
+      </div>
+      <div class="table-scroll" style="max-height:480px;overflow-y:auto">
+        <table class="mm-table" id="posTable">
+          <thead>
+            <tr>
+              <th scope="col">주기</th>
+              <th scope="col">지수</th>
+              <th scope="col" style="text-align:right">현재</th>
+              <th scope="col">트랜드</th>
+              <th scope="col">시장사이클</th>
+              <th scope="col">심리</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+</main>
+
+<footer class="mm-footer">
+  <span>리스크 배지 · CNN Fear &amp; Greed · 정성/정량 지표 자동 수집 대시보드</span>
+  <span id="footerMeta"></span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="js/market/common.js"></script>
+<script src="js/market/parse.js"></script>
+<script src="js/market/parse-data.js"></script>
+<script src="js/market/collectors.js"></script>
+<script src="js/market/fng.js"></script>
+<script src="js/market/history.js"></script>
+<script src="js/market/risk.js"></script>
+<script src="js/market/risk-data.js"></script>
+<script src="js/market/store.js"></script>
+<script src="js/market/derive.js"></script>
+<script src="js/market/charts.js"></script>
+<script src="js/market/pipeline.js"></script>
+<script src="js/market/ext.js"></script>
+<script src="js/market/ext-view.js"></script>
+<script src="js/market/quant.js"></script>
+<script src="js/market/fng-view.js"></script>
+<script src="js/market/views-overview.js"></script>
+<script src="js/market/views-market.js"></script>
+<script src="js/market/pos-ext.js"></script>
+<script src="js/market/views-positioning.js"></script>
+<script src="js/market/release-parse.js"></script>
+<script src="js/market/econ-releases.js"></script>
+<script src="js/market/econ-engine.js"></script>
+<script src="js/market/views-econ.js"></script>
+<script src="js/market/risk-view.js"></script>
+<script src="js/market/app.js"></script>
+</body>
+</html>

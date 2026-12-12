@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>정량지표 최신 확장 검증</title>
+<style>
+  body { font: 13px/1.5 system-ui, sans-serif; background:#111; color:#ddd; margin:0; padding:16px; }
+  h1 { font-size:15px; margin:0 0 10px; }
+  #summary { padding:8px 12px; border-radius:8px; margin-bottom:12px; font-weight:700; }
+  .pass { background:#15361f; color:#7ee6a0; }
+  .fail { background:#3a1620; color:#ff9aac; }
+  ul { margin:0; padding-left:18px; }
+  li { margin:1px 0; }
+  li.ok { color:#7ee6a0; }
+  li.bad { color:#ff9aac; }
+  #skip { color:#888; margin-top:10px; }
+  iframe { position:absolute; left:-9999px; width:1200px; height:800px; }
+</style>
+</head>
+<body>
+<h1>정량지표 최신 확장 검증 — OECD 선행지수 포함</h1>
+<div id="summary">실행 중…</div>
+<ul id="list"></ul>
+<div id="skip"></div>
+<iframe id="f" src="../index.html"></iframe>
+<script>
+var results = [];
+function check(name, cond, detail) {
+  results.push({ name: name, ok: !!cond, detail: detail || '' });
+}
+var f = document.getElementById('f');
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+async function run() {
+  await new Promise(function (r) {
+    if (f.contentDocument && f.contentDocument.readyState === 'complete') return r();
+    f.addEventListener('load', r);
+  });
+  var w = f.contentWindow;
+
+  for (var i = 0; i < 60; i++) {
+    if (w.MMQuant && w.MMQuant.state().loaded && !w.MMQuant.state().loading) break;
+    await wait(500);
+  }
+
+  /* iframe 이 실제로 index.html 로 바뀐 뒤의 문서를 잡는다
+     (contentDocument 를 로드 직후에 캐시하면 about:blank 를 잡을 수 있다) */
+  var doc = w.document;
+
+  var Q = w.MMQuant;
+  check('MMQuant 전역 존재', !!Q);
+  if (!Q) return finish();
+
+  var st = Q.state();
+  var rows = st.rows || [];
+  var names = rows.map(function (r) { return r.name; });
+
+  /* --- 1. 원본은 여전히 2022.05 에서 멈춰 있다(원본 보존 확인) --- */
+  check('원본 마지막 월 = 2022.05 (워크북 값 보존)',
+    st.wbLast === '202205', 'wbLast=' + st.wbLast);
+
+  /* --- 2. OECD 선행지수가 확장 대상에 포함 --- */
+  var oecd = rows.filter(function (r) { return r.name.indexOf('OECD 선행지수') >= 0; })[0];
+  check('OECD 선행지수 계열 존재', !!oecd, oecd ? oecd.name : '없음');
+  check('OECD 선행지수가 확장됨(extended)', oecd && oecd.extended,
+    oecd ? 'ext=' + oecd.extended + ' n=' + oecd.extCount : '-');
+  check('OECD 선행지수 원본 마지막 = 2022.05', oecd && oecd.lastWb === '202205',
+    oecd ? oecd.lastWb : '-');
+  check('OECD 선행지수 확장 마지막 >= 2026.09',
+    oecd && oecd.lastExt >= '202609', oecd ? 'lastExt=' + oecd.lastExt : '-');
+  check('OECD 선행지수 최신값이 수치', oecd && typeof oecd.values[0] === 'number' && isFinite(oecd.values[0]),
+    oecd ? 'v=' + oecd.values[0] : '-');
+  check('OECD 선행지수 최신값이 원본 접합 구간과 같은 자릿수(80~130)',
+    oecd && oecd.values[0] > 80 && oecd.values[0] < 130,
+    oecd ? 'v=' + oecd.values[0] : '-');
+  check('OECD 선행지수 겹침 진단 가능', oecd && oecd.overlap > 0,
+    oecd ? 'overlap=' + oecd.overlap : '-');
+
+  /* --- 3. 월 라벨 단조 증가(최신 -> 과거) 및 중복 없음 --- */
+  var mono = true, dup = false, seen = {};
+  if (oecd) {
+    for (var k = 1; k < oecd.months.length; k++) {
+      if (oecd.months[k] >= oecd.months[k - 1]) mono = false;
+      if (seen[oecd.months[k]]) dup = true;
+      seen[oecd.months[k]] = 1;
+    }
+  }
+  check('OECD 월 라벨이 최신->과거로 단조 감소', mono);
+  check('OECD 월 라벨에 중복 없음', !dup);
+
+  /* --- 4. 미래 월을 만들어 넣지 않았다 --- */
+  var m2027 = oecd ? oecd.months.filter(function (m) { return m >= '202701'; }) : [];
+  check('OECD 에 2027년 이후 값이 없음(날조 방지)', m2027.length === 0,
+    m2027.length ? m2027.join(',') : 'none');
+
+  /* --- 5. 확장 계열 수가 9 에서 늘어남 --- */
+  check('확장 계열 수 >= 13', st.extendedCount >= 13, 'extendedCount=' + st.extendedCount);
+  check('전체 계열 수 = 33', st.total === 33, 'total=' + st.total);
+
+  /* --- 6. 신규 CSV 계열도 확장됨 --- */
+  [['국제유가', '유가'], ['원달러환율', '환율'], ['실업률', '실업률']].forEach(function (p) {
+    var r = rows.filter(function (x) { return x.name.indexOf(p[0]) >= 0; })[0];
+    check('신규 소스 확장: ' + p[1], r && r.extended, r ? 'lastExt=' + r.lastExt : '계열 없음');
+  });
+
+  /* --- 7. 네트워크 오류 없이 정착 --- */
+  check('data-quant 상태가 settled', doc.documentElement.getAttribute('data-quant') === 'settled',
+    'state=' + doc.documentElement.getAttribute('data-quant'));
+  check('확장 오류 없음', !st.error, st.error || 'none');
+
+  /* --- 8. 화면: OECD 선택 시 차트가 최신까지 --- */
+  var sel = doc.getElementById('seriesSelect');
+  check('지표 선택 목록에 OECD 항목', sel && /OECD 선행지수/.test(sel.textContent),
+    sel ? 'options=' + sel.options.length : 'select 없음');
+
+  if (sel) {
+    var oecdOpt = Array.prototype.filter.call(sel.options, function (o) {
+      return /OECD 선행지수/.test(o.value || '');
+    })[0];
+    if (oecdOpt) {
+      sel.value = oecdOpt.value;
+      sel.dispatchEvent(new w.Event('change'));
+      await wait(600);
+      var sub = doc.getElementById('seriesChartSub');
+      check('선택 시 부제에 최신 확장 월 표기(2026.11)',
+        sub && /2026\.1[01]/.test(sub.textContent), sub ? sub.textContent : '-');
+      check('선택 시 부제에 OECD 원천 표기', sub && /OECD/.test(sub.textContent),
+        sub ? sub.textContent : '-');
+      check('차트가 2022년에서 끝나지 않음',
+        sub && !/→\s*ECOS\s*2022/.test(sub.textContent), 'sub ok');
+    } else {
+      check('OECD 옵션 발견', false);
+    }
+  }
+
+  /* --- 8-1. 현재값까지 닿는 계열만 목록에 남는다 --- */
+  var note = doc.getElementById('seriesDropNote');
+  check('목록 축소 안내 요소 존재', !!note);
+  check('목록 축소 안내가 화면에 보임', note && !note.hidden,
+    note ? 'hidden=' + note.hidden : '-');
+
+  if (sel) {
+    var optNames = Array.prototype.map.call(sel.options, function (o) { return o.value; });
+    check('목록이 33개 전부가 아니다(축소됨)', optNames.length > 0 && optNames.length < 33,
+      'options=' + optNames.length);
+
+    /* 남은 계열은 모두 최신 근처(2026.09 이후)까지 값이 있어야 한다 */
+    var stale = [];
+    optNames.forEach(function (n) {
+      var r = rows.filter(function (x) { return x.name === n; })[0];
+      if (!r) { stale.push(n + '(행 없음)'); return; }
+      var nm = '';
+      for (var q = 0; q < r.months.length; q++) { if (r.months[q]) { nm = r.months[q]; break; } }
+      if (!nm || nm < '202609') stale.push(n + '=' + nm);
+    });
+    check('목록에 2022년에 멈춘 계열이 하나도 없음', stale.length === 0,
+      stale.length ? stale.slice(0, 4).join(', ') : 'none');
+
+    /* 2022.05 에 멈춘 계열은 실제로 목록에서 빠졌는지 (대표 3개) */
+    ['서울아파트버블지수', '제조업재고지수', '경상수지'].forEach(function (nm) {
+      check('정지 계열 제외: ' + nm, optNames.indexOf(nm) < 0,
+        optNames.indexOf(nm) < 0 ? '제외됨' : '아직 목록에 있음');
+    });
+
+    /* 현재값까지 닿는 계열은 남아 있는지 */
+    ['OECD 선행지수(+/_100)', '국제유가(두바이유, 달러/bbl)', '원달러환율(매매기준율) (원)'].forEach(function (nm) {
+      check('현재값 계열 유지: ' + nm, optNames.indexOf(nm) >= 0,
+        optNames.indexOf(nm) >= 0 ? '유지' : '사라짐');
+    });
+  }
+
+  /* --- 9. 정성 체크리스트·다른 탭 무영향 --- */
+  check('정성 체크리스트 라디오 유지(54개)',
+    doc.querySelectorAll('#qualChecklist [role="radio"]').length === 54,
+    'count=' + doc.querySelectorAll('#qualChecklist [role="radio"]').length);
+
+  finish();
+}
+
+function finish() {
+  var pass = results.filter(function (r) { return r.ok; }).length;
+  var fail = results.length - pass;
+  var s = document.getElementById('summary');
+  s.className = fail ? 'fail' : 'pass';
+  s.textContent = (fail ? 'FAIL' : 'PASS') + ' — ' + pass + '/' + results.length + ' 검사 통과';
+  document.getElementById('list').innerHTML = results.map(function (r) {
+    return '<li class="' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓' : '✗') + ' ' +
+      r.name + (r.detail ? ' <span style="color:#888">(' + r.detail + ')</span>' : '') + '</li>';
+  }).join('');
+  console.log('RESULT ' + pass + '/' + results.length + ' fail=' + fail);
+  results.filter(function (r) { return !r.ok; }).forEach(function (r) {
+    console.log('FAILED: ' + r.name + ' (' + r.detail + ')');
+  });
+}
+
+run().catch(function (e) {
+  document.getElementById('summary').className = 'fail';
+  document.getElementById('summary').textContent = 'ERROR ' + e;
+  console.log('RESULT ERROR ' + e);
+});
+</script>
+</body>
+</html>

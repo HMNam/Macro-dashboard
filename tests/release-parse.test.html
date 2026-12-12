@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>보도자료 파서 회귀 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:16px;font-size:13px;line-height:1.6}
+  .row{padding:4px 8px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}.ng{color:#b3261e;font-weight:700}
+  #sum{padding:10px;border-radius:6px;font-weight:700;margin-bottom:12px;background:#eee}
+</style>
+</head>
+<body>
+<h1>보도자료 파서 회귀 검증</h1>
+<p>실제 보도자료 원본(tests/fixtures)을 파서에 넣어 보도자료 본문 숫자와 일치하는지 확인합니다. 보도자료 양식이 바뀌면 여기서 먼저 실패합니다.</p>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="../js/market/release-parse.js"></script>
+<script src="../js/market/econ-releases.js"></script>
+<script>
+(async function () {
+  var out = document.getElementById('out'), sum = document.getElementById('sum');
+  var fails = 0, total = 0;
+  function log(ok, msg) {
+    total++; if (!ok) fails++;
+    console.log('T ' + (ok ? 'PASS ' : 'FAIL ') + msg);
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' + (ok ? 'PASS' : 'FAIL') + '</span> ' + msg.replace(/</g, '&lt;') + '</div>';
+  }
+  async function buf(p) { var r = await fetch(p, { cache: 'no-store' }); if (!r.ok) throw new Error(p + ' HTTP ' + r.status); return r.arrayBuffer(); }
+
+  /* 1) 한국은행 자금순환 PDF */
+  try {
+    var b = await MMRelease.parseBokFlowPdf(await buf('fixtures/bok_flow_2025Q3.pdf'));
+    log(b.source === 'bok_flow' && b.period === '2025Q3' && b.freq === 'Q', 'BOK 기간 인식 2025Q3');
+    log(b.released === '2026-01-08', 'BOK 공표일 ' + b.released);
+    log(b.quarters.join(',') === '2024Q3,2024Q4,2025Q1,2025Q2,2025Q3', 'BOK 분기 머리글 ' + b.quarters.join(','));
+    log(b.sector.domestic[4] === 46.3 && b.sector.hh[4] === 58 && b.sector.corp[4] === -19.5 && b.sector.gov[4] === 5.9, 'BOK 부문별 순자금(국내 46.3·가계 58.0·기업 −19.5·정부 5.9) = 보도자료 본문');
+    log(b.sector.row[4] === -46.3, 'BOK 국외 −46.3 (검산: 국내 = −국외)');
+    log(b.hh.use[4] === 78.8 && b.hh.raise[4] === 20.7 && b.hh.equity[4] === 17.7, 'BOK 가계 운용 78.8·조달 20.7·주식펀드 17.7');
+    log(b.corp.use[4] === 80.9 && b.corp.raise[4] === 100.4, 'BOK 기업 운용 80.9·조달 100.4');
+    log(b.row.equity[4] === 10.9 && b.row.stockAbroad[4] === 32.1, 'BOK 외국인 국내주식 10.9·거주자 해외주식 32.1');
+    log(b.bal.hhRatio[4] === 2.47 && b.bal.totNet[4] === 5369.3, 'BOK 잔액: 가계 배율 2.47·순금융자산 5,369.3');
+    log(Math.abs(b.hh.use[4] - b.hh.raise[4] - b.hh.net[4]) < 0.15, 'BOK 가계 운용−조달 = 차액');
+    log(b.notes.length >= 15 && b.notes.some(function (n) { return n.sec === 'hh' && /58\.0 조원/.test(n.text); }), 'BOK 요지 문장 ' + b.notes.length + '개 추출');
+  } catch (e) { log(false, 'BOK 파싱 오류: ' + e.message); }
+
+  /* 2) 잘못된 파일 거부 */
+  try {
+    await MMRelease.parseBokFlowPdf(await buf('fixtures/fki_bsi_202612.xlsx'));
+    log(false, '자금순환 칸에 xlsx → 거부되어야 함');
+  } catch (e) { log(true, '자금순환이 아닌 파일 거부: ' + e.message.slice(0, 60)); }
+
+  /* 3) 한경협 BSI 통계편 */
+  try {
+    var k = MMRelease.parseFkiBsiXlsx(await buf('fixtures/fki_bsi_202612.xlsx'));
+    var o = k.outlook.v, a = k.actual.v;
+    log(k.period === '202612' && k.outlook.start === '200401', 'FKI 기간 202612 · 2004.01부터');
+    log(o[o.length - 1] === 100.6 && o[o.length - 2] === 98.6 && o[o.length - 4] === 102, 'FKI 전망 12월 100.6·11월 98.6·9월 102.0 = 보도자료 본문');
+    log(a[a.length - 1] === 100.3 && a.length === o.length - 1, 'FKI 실적 11월 100.3 (전망보다 1개월 짧음)');
+    log(k.sectors.total.nonmfg.fwd === 107.5 && k.sectors.total.mfg.fwd === 93.7, 'FKI 비제조업 107.5·제조업 93.7 = 본문');
+    log(k.sectors.domestic.all.fwd === 102.6 && k.sectors.export.all.fwd === 97.4, 'FKI 내수 102.6·수출 97.4 = 본문');
+    log(o.every(function (x) { return x === null || (x > 30 && x < 160); }), 'FKI 값 범위 정상 (오기 "91,2" 처리 포함)');
+  } catch (e) { log(false, 'FKI 파싱 오류: ' + e.message); }
+
+  /* 4) 병합 규칙 (개정치 우선) */
+  var M = MMReleaseStore._t.mergeBok;
+  var m = M([
+    { source: 'bok_flow', freq: 'Q', period: '2025Q3', released: '2026-01-08', origin: 'base', quarters: ['2025Q2', '2025Q3'], sector: { hh: [51.3, 58] } },
+    { source: 'bok_flow', freq: 'Q', period: '2025Q4', released: '2026-04-09', origin: 'table', quarters: ['2025Q3', '2025Q4'], sector: { hh: [59, 67] } }
+  ]);
+  log(m.q.quarters.join(',') === '2025Q2,2025Q3,2025Q4' && m.q.sector.hh.join(',') === '51.3,59,67', '병합: 늦게 공표된 개정치(2025Q3 58.0→59.0)로 대체');
+  log(m.revisions.length === 1 && m.revisions[0].from === 58 && m.revisions[0].to === 59, '개정 이력 1건 기록');
+  log(m.latest.period === '2025Q4', '최신 보도자료 = 2025Q4');
+
+  sum.textContent = fails === 0 ? 'ALL PASS (' + total + ' checks)' : 'FAIL ' + fails + ' / ' + total;
+  sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+  console.log('RELEASE-TEST TOTAL ' + total + ' · PASS ' + (total - fails) + ' · FAIL ' + fails);
+})();
+</script>
+</body>
+</html>

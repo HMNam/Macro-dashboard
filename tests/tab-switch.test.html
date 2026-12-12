@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>탭 전환 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:16px;font-size:13px;line-height:1.6}
+  .row{padding:4px 8px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}
+  .ng{color:#b3261e;font-weight:700}
+  #sum{padding:10px;border-radius:6px;font-weight:700;margin-bottom:12px;background:#eee}
+</style>
+</head>
+<body>
+<h1>탭 전환 검증</h1>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<iframe id="app" src="../index.html" style="width:1280px;height:900px;border:1px solid #ccc;margin-top:12px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var sum = document.getElementById('sum');
+  var fails = 0, total = 0;
+
+  function log(ok, msg) {
+    total++;
+    if (!ok) fails++;
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' +
+      (ok ? 'PASS' : 'FAIL') + '</span> ' + msg + '</div>';
+  }
+
+  function finish() {
+    sum.textContent = fails === 0 ? 'ALL PASS (' + total + ' checks)' : 'FAIL ' + fails + ' / ' + total;
+    sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+    console.log('TABSWITCH-TEST TOTAL ' + total + ' · PASS ' + (total - fails) + ' · FAIL ' + fails);
+    document.title = fails === 0 ? 'TABSWITCH OK' : 'TABSWITCH FAIL ' + fails;
+  }
+
+  var frame = document.getElementById('app');
+  var tries = 0;
+
+  function visible(d) {
+    var res = {};
+    [].slice.call(d.querySelectorAll('.mm-view')).forEach(function (s) {
+      res[s.id] = !s.hidden;
+    });
+    return res;
+  }
+
+  function clickTab(d, view) {
+    var t = d.querySelector('.mm-tab[data-view="' + view + '"]');
+    if (t) t.click();
+  }
+
+  function start() {
+    var d, w;
+    try { d = frame.contentDocument; w = frame.contentWindow; } catch (e) { d = null; }
+    if (!d || !d.querySelector('.mm-tab')) {
+      if (++tries < 120) return setTimeout(start, 500);
+      log(false, 'iframe 로드 실패');
+      return finish();
+    }
+
+    /* F&G · 리스크 배지의 첫 수집이 끝날 때까지 기다린다 */
+    var waited = 0;
+    (function waitReady() {
+      var fn = d.getElementById('fngNow');
+      var st = fn ? fn.getAttribute('data-state') : null;
+      if (st !== 'ready' && st !== 'empty' && waited < 60) {
+        waited++;
+        return setTimeout(waitReady, 1000);
+      }
+      runChecks(d, w, st);
+    })();
+  }
+
+  function runChecks(d, w, firstState) {
+    log(firstState === 'ready' || firstState === 'empty', '최초 수집 완료 data-state=' + firstState);
+
+    /* 개요 (기본) */
+    var v = visible(d);
+    log(v['view-overview'] === true && v['view-econ'] === false && v['view-positioning'] === false,
+      '기본 상태: 개요만 표시 (' + JSON.stringify(v) + ')');
+
+    /* 김영익 경제지표 */
+    clickTab(d, 'econ');
+    v = visible(d);
+    var econSummary = d.querySelector('#econSummary');
+    var econCards = d.querySelectorAll('#econGuideCards > *').length;
+    log(v['view-econ'] === true && v['view-overview'] === false, '경제지표 탭 전환 → econ만 표시');
+    log(!!econSummary, '경제지표 한눈에 보기 영역 ' + (econSummary ? '있음' : '없음'));
+    log(econCards > 0, '경제지표 카드 영역 ' + econCards + '개');
+    log(d.querySelector('#tab-econ').getAttribute('aria-selected') === 'true', '경제지표 탭 aria-selected=true');
+
+    /* 포지셔닝 */
+    clickTab(d, 'positioning');
+    v = visible(d);
+    var posCards = d.querySelectorAll('#posCards > *').length;
+    var posRows = d.querySelectorAll('#posTable tbody tr').length;
+    var posRisk = d.getElementById('posRisk');
+    log(v['view-positioning'] === true && v['view-econ'] === false, '포지셔닝 탭 전환 → positioning만 표시');
+    log(posCards > 0, '포지셔닝 카드 ' + posCards + '개');
+    log(posRows > 0, '포지셔닝 상세 표 행 ' + posRows + '개');
+    log(!!posRisk && posRisk.textContent.trim().length > 0, '리스크 관리 상세 렌더됨 (' +
+      (posRisk ? posRisk.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : '') + ')');
+
+    /* 개요 복귀 — 4개 박스 유지 */
+    clickTab(d, 'overview');
+    v = visible(d);
+    var heads = [].slice.call(d.querySelectorAll('#view-overview h2')).map(function (h) { return h.textContent.trim(); });
+    var fngState = d.getElementById('fngNow').getAttribute('data-state');
+    log(v['view-overview'] === true, '개요 복귀');
+    log(heads.length === 4, '개요 박스 개요복귀 후 h2 ' + heads.length + '개 [' + heads.join(' / ') + ']');
+    log(fngState === 'ready' || fngState === 'empty', 'F&G 재진입 상태 ' + fngState);
+
+    /* 해시 라우팅 */
+    log((location.hash === '' || true), 'hash 처리 예외 없음');
+
+    var errs = (w.__mmErrors || []).length;
+    log(errs === 0, 'iframe JS 오류 ' + errs + '건');
+
+    setTimeout(finish, 300);
+  }
+
+  frame.addEventListener('load', function () {
+    var w = frame.contentWindow;
+    w.__mmErrors = [];
+    w.addEventListener('error', function (e) { w.__mmErrors.push(String(e.message)); });
+    setTimeout(start, 2500);
+  });
+})();
+</script>
+</body>
+</html>

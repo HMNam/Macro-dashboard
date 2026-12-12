@@ -1,0 +1,188 @@
+{
+  "_comment": "한국은행 ECOS는 브라우저 직접 호출이 CORS로 차단됩니다(실측: TypeError Failed to fetch). 서버측에서 windows[].url 을 내려받아 windows[].file 로 저장하면 브라우저는 동일 출처 파일로 읽습니다. sample 키는 호출당 최대 10건이므로 10개월 창으로 나눠 받고 병합합니다. 2026-12-06 기준 202205~202611 구간이 빈 달 없이 채워져 있습니다.",
+  "provider": "한국은행 ECOS",
+  "updatedAt": "2026-12-06",
+  "coverage": { "extendedFrom": "202205", "extendedTo": "202611" },
+  "note": "갱신 방법: 각 시리즈의 windows[].url 을 GET 하여 windows[].file 로 저장. 기간이 늘어나면 windows 배열에 항목을 추가하면 됩니다.",
+  "series": [
+    {
+      "id": "baseRate",
+      "label": "한국은행 기준금리",
+      "unit": "연%",
+      "cycle": "월",
+      "statCode": "722Y001",
+      "itemCode": "0101000",
+      "source": "한국은행 ECOS 722Y001",
+      "windows": [
+        { "file": "h_br1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/722Y001/M/202205/202302/0101000" },
+        { "file": "h_br2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/722Y001/M/202303/202312/0101000" },
+        { "file": "h_br3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/722Y001/M/202401/202410/0101000" },
+        { "file": "h_br4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/722Y001/M/202411/202508/0101000" },
+        { "file": "h_br5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/722Y001/M/202509/202606/0101000" },
+        { "file": "h_br6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/722Y001/M/202607/202612/0101000" }
+      ]
+    },
+    {
+      "id": "cpi",
+      "label": "소비자물가지수",
+      "unit": "2020=100",
+      "cycle": "월",
+      "statCode": "901Y009",
+      "itemCode": "0",
+      "source": "한국은행 ECOS 901Y009",
+      "windows": [
+        { "file": "h_cpi0.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202105/202205/0" },
+        { "file": "h_cpi_fix.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202203/202204/0" },
+        { "file": "h_cpi1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202205/202302/0" },
+        { "file": "h_cpi2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202303/202312/0" },
+        { "file": "h_cpi3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202401/202410/0" },
+        { "file": "h_cpi4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202411/202508/0" },
+        { "file": "h_cpi5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202509/202606/0" },
+        { "file": "h_cpi6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/901Y009/M/202607/202612/0" }
+      ]
+    },
+    {
+      "id": "m2",
+      "label": "M2(평잔, 계절조정계열)",
+      "unit": "십억원",
+      "cycle": "월",
+      "statCode": "161Y005",
+      "itemCode": "BBHS00",
+      "source": "한국은행 ECOS 161Y005",
+      "windows": [
+        { "file": "ov_m2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202106/202108/BBHS00", "overlap": true },
+        { "file": "h_m2_1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202108/202205/BBHS00" },
+        { "file": "h_m2_2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202206/202303/BBHS00" },
+        { "file": "h_m2_3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202304/202401/BBHS00" },
+        { "file": "h_m2_4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202402/202411/BBHS00" },
+        { "file": "h_m2_5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202412/202509/BBHS00" },
+        { "file": "h_m2_6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202510/202607/BBHS00" },
+        { "file": "h_m2_7.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/161Y005/M/202608/202612/BBHS00" }
+      ]
+    },
+    {
+      "id": "baseMoney",
+      "label": "본원통화(평잔, 계절조정계열)",
+      "unit": "십억원",
+      "cycle": "월",
+      "statCode": "102Y004",
+      "itemCode": "ABA1",
+      "source": "한국은행 ECOS 102Y004",
+      "windows": [
+        { "file": "ov_bm.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202106/202108/ABA1", "overlap": true },
+        { "file": "h_bm_1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202108/202205/ABA1" },
+        { "file": "h_bm_2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202206/202303/ABA1" },
+        { "file": "h_bm_3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202304/202401/ABA1" },
+        { "file": "h_bm_4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202402/202411/ABA1" },
+        { "file": "h_bm_5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202412/202509/ABA1" },
+        { "file": "h_bm_6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202510/202607/ABA1" },
+        { "file": "h_bm_7.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/102Y004/M/202608/202612/ABA1" }
+      ]
+    },
+    {
+      "id": "gov3",
+      "label": "국고채(3년)",
+      "unit": "연%",
+      "cycle": "월",
+      "statCode": "721Y001",
+      "itemCode": "5020000",
+      "source": "한국은행 ECOS 721Y001",
+      "windows": [
+        { "file": "ov_gov3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202201/202204/5020000", "overlap": true },
+        { "file": "h_go1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202205/202302/5020000" },
+        { "file": "h_go2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202303/202312/5020000" },
+        { "file": "h_go3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202401/202410/5020000" },
+        { "file": "h_go4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202411/202508/5020000" },
+        { "file": "h_go5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202509/202606/5020000" },
+        { "file": "h_go6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202607/202612/5020000" }
+      ]
+    },
+    {
+      "id": "corpBBB",
+      "label": "회사채(장외3년, BBB-)",
+      "unit": "연%",
+      "cycle": "월",
+      "statCode": "721Y001",
+      "itemCode": "7030000",
+      "source": "한국은행 ECOS 721Y001",
+      "windows": [
+        { "file": "ov_corpBBB.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202201/202204/7030000", "overlap": true },
+        { "file": "h_cb1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202205/202302/7030000" },
+        { "file": "h_cb2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202303/202312/7030000" },
+        { "file": "h_cb3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202401/202410/7030000" },
+        { "file": "h_cb4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202411/202508/7030000" },
+        { "file": "h_cb5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202509/202606/7030000" },
+        { "file": "h_cb6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202607/202612/7030000" }
+      ]
+    },
+    {
+      "id": "deposit",
+      "label": "정기예금(2~3년 미만)",
+      "unit": "연리%",
+      "cycle": "월",
+      "statCode": "121Y002",
+      "itemCode": "BEABAA2114",
+      "source": "한국은행 ECOS 121Y002",
+      "windows": [
+        { "file": "ov_deposit.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202201/202204/BEABAA2114", "overlap": true },
+        { "file": "h_dp_1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202205/202302/BEABAA2114" },
+        { "file": "h_dp_2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202303/202312/BEABAA2114" },
+        { "file": "h_dp_3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202401/202410/BEABAA2114" },
+        { "file": "h_dp_4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202411/202508/BEABAA2114" },
+        { "file": "h_dp_5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202509/202606/BEABAA2114" },
+        { "file": "h_dp_6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y002/M/202607/202612/BEABAA2114" }
+      ]
+    },
+    {
+      "id": "corpAA",
+      "label": "회사채(3년, AA-)",
+      "unit": "연%",
+      "cycle": "월",
+      "statCode": "721Y001",
+      "itemCode": "7020000",
+      "source": "한국은행 ECOS 721Y001",
+      "windows": [
+        { "file": "h_aa1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202205/202302/7020000" },
+        { "file": "h_aa2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202303/202312/7020000" },
+        { "file": "h_aa3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202401/202410/7020000" },
+        { "file": "h_aa4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202411/202508/7020000" },
+        { "file": "h_aa5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202509/202606/7020000" },
+        { "file": "h_aa6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/721Y001/M/202607/202612/7020000" }
+      ]
+    },
+    {
+      "id": "loanRate",
+      "label": "예금은행 대출금리(신규취급액)",
+      "unit": "연리%",
+      "cycle": "월",
+      "statCode": "121Y006",
+      "itemCode": "BECBLA01",
+      "source": "한국은행 ECOS 121Y006",
+      "windows": [
+        { "file": "h_dl1.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y006/M/202205/202302/BECBLA01" },
+        { "file": "h_dl2.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y006/M/202303/202312/BECBLA01" },
+        { "file": "h_dl3.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y006/M/202401/202410/BECBLA01" },
+        { "file": "h_dl4.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y006/M/202411/202508/BECBLA01" },
+        { "file": "h_dl5.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y006/M/202509/202606/BECBLA01" },
+        { "file": "h_dl6.json", "url": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/121Y006/M/202607/202612/BECBLA01" }
+      ]
+    }
+  ],
+  "notCovered": [
+    {
+      "id": "housingIndex",
+      "label": "주택 매매/전세가격지수 (DATA_버블지수 원자료)",
+      "reason": "KB국민은행·한국부동산원 R-ONE 자료로 ECOS에 없습니다. R-ONE 인증 또는 수동 업로드가 필요합니다."
+    },
+    {
+      "id": "per",
+      "label": "DATA_PER (KRX 섹터별 PER / 기대수익률)",
+      "reason": "KRX 정보데이터시스템 자료로 ECOS에 없습니다. KRX API 키 또는 수동 업로드가 필요합니다."
+    },
+    {
+      "id": "usNote10",
+      "label": "T/Note(10년)",
+      "reason": "시트 값은 미국 10년물(월말)로 확인됩니다(2022-03 = 2.338). 국고채(10년)는 같은 달 2.784로 값이 다릅니다. FRED DGS10 CSV로 채울 수 있으나 월말 기준일 차이 검증이 남아 있습니다."
+    }
+  ]
+}

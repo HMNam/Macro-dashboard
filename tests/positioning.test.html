@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>포지셔닝 연장 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:16px;font-size:13px;line-height:1.6}
+  .row{padding:4px 8px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}
+  .ng{color:#b3261e;font-weight:700}
+  #sum{padding:10px;border-radius:6px;font-weight:700;margin-bottom:12px;background:#eee}
+  pre{background:#f6f6f6;padding:8px;font-size:11px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>포지셔닝 연장 검증</h1>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<pre id="dump"></pre>
+<iframe id="app" src="../index.html?view=positioning" style="width:1280px;height:900px;border:1px solid #ccc;margin-top:12px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out'), sum = document.getElementById('sum'), dump = document.getElementById('dump');
+  var fails = 0, total = 0, jsErrors = [];
+  function log(ok, msg) {
+    total++; if (!ok) fails++;
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' + (ok ? 'PASS' : 'FAIL') + '</span> ' + msg + '</div>';
+    if (!ok) console.log('FAIL: ' + msg);
+  }
+  function near(a, b, tol) { return a !== null && a !== undefined && Math.abs(a - b) <= tol; }
+  function finish() {
+    sum.textContent = fails === 0 ? 'ALL PASS (' + total + ' checks)' : 'FAIL ' + fails + ' / ' + total;
+    sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+    console.log('POSITIONING-TEST TOTAL ' + total + ' · PASS ' + (total - fails) + ' · FAIL ' + fails);
+  }
+  var frame = document.getElementById('app'), tries = 0;
+  frame.addEventListener('load', function () {
+    try { frame.contentWindow.addEventListener('error', function (e) { jsErrors.push(e.message); }); } catch (e) {}
+  });
+  function val(r, t) { if (!r || !r.points) return null; var p = r.points.filter(function (x) { return x.t === t; })[0]; return p ? p.v : null; }
+  function wait() {
+    var d, w;
+    try { d = frame.contentDocument; w = frame.contentWindow; } catch (e) {}
+    var cards = d && d.getElementById('posCards');
+    if (!cards || cards.getAttribute('data-pos') !== 'settled') {
+      if (++tries < 160) return setTimeout(wait, 500);
+      log(false, '포지셔닝 연장 로드 시간 초과 (data-pos=' + (cards && cards.getAttribute('data-pos')) + ')');
+      return finish();
+    }
+    run(d, w);
+  }
+  function run(d, w) {
+    var X = w.MMPosExt.current();
+    log(!!X, 'MMPosExt 결과 캐시됨(원본 이력 포함)');
+    if (!X) return finish();
+    var R = X.rows, now = new Date();
+    var cap = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0');
+    log(X.errors.length === 0, '피드 오류 없음 ' + (X.errors.join(' / ') || ''));
+    log(X.hasWorkbook, '원본 워크북 이력 사용');
+    var lines = [];
+    ['bubbleSeoul', 'bubbleCap', 'bubbleGG', 'corpBBB', 'gov3', 'deposit', 'us10', 'mult'].forEach(function (k) {
+      var r = R[k];
+      var ok = r && r.points && r.points.length && r.latest;
+      log(!!ok, k + ' 시계열 존재');
+      if (!ok) return;
+      log(r.latest.t < cap || k.indexOf('bubble') === 0, k + ' 최신 ' + r.latest.t + ' (진행 중인 달 제외)');
+      log(r.points.every(function (p) { return p.t <= cap; }), k + ' 미래 값 없음');
+      if (k === 'deposit') log(!r.wbEnd && r.points[0].t <= '202203', 'deposit 원본 이력 없음 → 공식 계열 ' + r.points[0].t + '부터 (2022.03=1.74 일치: ' + val(r, '202203') + ')');
+      else log(!!r.wbEnd && r.points[0].t < '202201', k + ' 원본 이력 ' + r.points[0].t + '~' + r.wbEnd + ' 포함');
+      log(!!r.extFrom, k + ' 연장 시작 ' + r.extFrom);
+      lines.push(k + ': wb ' + r.points[0].t + '~' + r.wbEnd + ' | ext ' + r.extFrom + '~' + r.latest.t + ' = ' + r.latest.v.toFixed(3) +
+        ' | seam ' + (r.seam ? r.seam.t + ' wb ' + r.seam.wb + ' feed ' + r.seam.feed.toFixed(3) : '-') + ' | ' + r.latest.cycle + ' / ' + r.latest.mood);
+    });
+    ['corpBBB', 'gov3', 'deposit', 'us10', 'mult'].forEach(function (k) {
+      var r = R[k];
+      if (r && r.latest) log(r.latest.t >= '202609', k + ' 최근(2026.09 이후) 데이터: ' + r.latest.t);
+      if (r && r.seam && k !== 'mult') log(Math.abs(r.seam.diff) < 0.3, k + ' 이음새 차이 ' + r.seam.diff.toFixed(3));
+      if (r && r.seam && k === 'mult') log(Math.abs(r.seam.diff) < 1, 'mult 이음새 단차 ' + r.seam.diff.toFixed(3) + ' (정의 차이, 화면에 공개)');
+    });
+    /* 버블지수 검증 */
+    log(near(val(R.bubbleSeoul, '202601'), 15.38, 0.15), '서울 버블 2026.01 ≈ 15.38 (' + val(R.bubbleSeoul, '202601') + ')');
+    log(near(val(R.bubbleCap, '202601'), 11.37, 0.15), '수도권 버블 2026.01 ≈ 11.37 (' + val(R.bubbleCap, '202601') + ')');
+    log(near(val(R.bubbleGG, '202601'), 11.44, 0.15), '경기 버블 2026.01 ≈ 11.44 (' + val(R.bubbleGG, '202601') + ')');
+    log(near(val(R.bubbleSeoul, '202203'), 1.65, 0.15), '서울 버블 2022.03 공식 재계산 ≈ 1.65');
+    log(near(val(R.bubbleCap, '202203'), 8.97, 0.15), '수도권 버블 2022.03 공식 재계산 ≈ 8.97');
+    log(near(val(R.bubbleGG, '202203'), 14.25, 0.15), '경기 버블 2022.03 공식 재계산 ≈ 14.25');
+    log(R.bubbleSeoul.wbEnd === '202201', '버블 원본 사용 구간 2022.01까지');
+    log(!!X.kb && X.kb.t >= '202610', 'KB 참고 지표 최신 ' + (X.kb && X.kb.t));
+    var P = R.per;
+    log(P.connected === true && P.manual === true, 'PER 수동 입력분 연결 (method=manual)');
+    log(P.daily && P.daily.length === 5, 'KRX100 PER 5영업일 (12.02~12.08), 장중 12.09 제외: ' + (P.daily && P.daily.length));
+    log(P.latest && P.latest.per === 8.64 && P.latest.dateLabel === '2026.12.08', '최신 PER 8.64 (2026.12.08)');
+    log(P.latest && near(P.latest.v, 100 / 8.64, 0.001), '1/PER = 11.57% (' + (P.latest && P.latest.v.toFixed(3)) + ')');
+    log(P.latest && near(P.latest.excess, 100 / 8.64 - R.gov3.latest.v, 0.001), '국고채 3년 대비 초과 ' + (P.latest && P.latest.excess.toFixed(2)) + '%p');
+    log(P.daily && P.daily.every(function (x) { return x.t <= '20261208'; }), 'PER 미래·장중 값 없음');
+    log(/수동 입력/.test(d.getElementById('posCards').textContent), 'PER 카드에 수동 입력 표시');
+    log(/11\.57/.test(d.getElementById('posCards').textContent), 'PER 카드 값 11.57%');
+    /* DOM */
+    var cards = d.querySelectorAll('#posCards > *');
+    log(cards.length >= 8, '카드 ' + cards.length + '개');
+    log(d.querySelectorAll('#posCards .tag.pos-auto').length >= 8, '자동 작성 표시 태그 8개');
+    log(!/미연결/.test(d.getElementById('posCards').textContent), '미연결 표시 없음 (8개 모두 연결)');
+    log(d.querySelectorAll('.pos-auto-col').length > 0, '매트릭스 자동 연장 열 존재');
+    log(d.querySelectorAll('#posTable tr').length >= 8, '표 행 ' + d.querySelectorAll('#posTable tr').length);
+    var bc = d.getElementById('posBubbleChart'), rc = d.getElementById('posRateChart');
+    log(!!(bc && w.Chart && w.Chart.getChart(bc)), '버블 차트 렌더');
+    log(!!(rc && w.Chart && w.Chart.getChart(rc)), '금리 차트 렌더');
+    log(/901Y113/.test(d.getElementById('posBubbleNote').textContent), '버블 주석에 승계 통계표 표기');
+    log(d.getElementById('posSources').textContent.length > 50, '출처 목록');
+    log(/단차/.test(d.getElementById('posSources').textContent), '통화승수 단차 공개');
+    log(near(val(R.deposit, '202203'), 1.74, 0.001), '수신금리 2022.03 = 1.74 (원본 일치)');
+    log(jsErrors.length === 0, 'JS 오류 0 ' + jsErrors.join(' / '));
+    dump.textContent = lines.join('\n') + '\nstale: ' + X.bubbleStale + '\nkb: ' + JSON.stringify(X.kb);
+    console.log(dump.textContent);
+    finish();
+  }
+  wait();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>헤더 스크롤 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:12px;font-size:13px;line-height:1.6;margin:0}
+  .row{padding:3px 6px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}
+  .ng{color:#b3261e;font-weight:700}
+  #sum{padding:8px;border-radius:6px;font-weight:700;margin-bottom:10px;background:#eee}
+  iframe{width:390px;height:700px;border:1px solid #ccc;display:block}
+</style>
+</head>
+<body>
+<h1 style="font-size:15px;margin:0 0 8px">헤더 스크롤 검증 (모바일 폭 390)</h1>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<iframe id="app" src="../index.html"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var sum = document.getElementById('sum');
+  var frame = document.getElementById('app');
+  var lines = [], fails = 0;
+
+  function log(ok, msg) {
+    if (!ok) fails++;
+    lines.push((ok ? 'PASS' : 'FAIL') + ' ' + msg);
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' +
+      (ok ? 'PASS' : 'FAIL') + '</span> ' + msg + '</div>';
+  }
+  function done() {
+    sum.textContent = fails === 0 ? 'ALL PASS (' + lines.length + ')' : 'FAIL ' + fails + ' / ' + lines.length;
+    sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+    console.log('HEADER-TEST TOTAL ' + lines.length + ' · PASS ' + (lines.length - fails) + ' · FAIL ' + fails);
+    lines.forEach(function (m) { console.log('HEADER-ITEM ' + m); });
+    document.title = fails === 0 ? 'HEADER-TEST OK' : 'HEADER-TEST FAIL ' + fails;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function waitReady(ms) {
+    return new Promise(function (res, rej) {
+      var t0 = Date.now();
+      (function tick() {
+        var d = frame.contentDocument;
+        if (d && d.querySelector('.mm-topbar') && d.querySelector('#qualChecklist [data-qual-side]')) return res(d);
+        if (Date.now() - t0 > ms) return rej(new Error('timeout'));
+        setTimeout(tick, 200);
+      })();
+    });
+  }
+
+  async function run() {
+    var w = frame.contentWindow;
+    w.__mmErrors = [];
+    w.addEventListener('error', function (e) { w.__mmErrors.push(String(e.message)); });
+
+    var d = await waitReady(40000);
+    await sleep(600);
+
+    /* ---------- 1. 헤더가 흐름 안에 있는가 ---------- */
+    var hdr = d.querySelector('.mm-topbar');
+    var cs = w.getComputedStyle(hdr);
+    log(cs.position !== 'sticky' && cs.position !== 'fixed',
+      '헤더 position = ' + cs.position + ' (sticky/fixed 아님)');
+    /* relative + top:auto 는 브라우저가 0px 로 계산한다 — auto/0px 둘 다 정상 */
+    var topVal = cs.top;
+    log(topVal === 'auto' || topVal === '0px',
+      '헤더 top = ' + topVal + ' (auto 또는 0px — 흐름 안에 위치)');
+
+    var tabs = d.querySelector('.mm-tabs');
+    var csT = w.getComputedStyle(tabs);
+    log(csT.position !== 'sticky' && csT.position !== 'fixed',
+      '탭바 position = ' + csT.position);
+
+    /* ---------- 2. 스크롤하면 헤더가 화면 밖으로 나가는가 ---------- */
+    var topBefore = hdr.getBoundingClientRect().top;
+    log(Math.abs(topBefore) < 2, '스크롤 전 헤더 top = ' + topBefore.toFixed(1));
+
+    var scrollable = d.documentElement.scrollHeight > w.innerHeight;
+    log(scrollable, '세로 스크롤 가능 (' + d.documentElement.scrollHeight + 'px > ' + w.innerHeight + 'px)');
+
+    w.scrollTo(0, 700);
+    await sleep(400);
+
+    var topAfter = hdr.getBoundingClientRect().top;
+    log(w.scrollY > 500, '스크롤 위치 = ' + Math.round(w.scrollY));
+    log(topAfter < -100, '스크롤 후 헤더 top = ' + topAfter.toFixed(1) + ' (화면 위로 사라짐)');
+
+    var hdrVisible = hdr.getBoundingClientRect().bottom > 0;
+    log(!hdrVisible, '헤더가 뷰포트에서 완전히 벗어남');
+
+    /* ---------- 3. 헤더가 차지하던 자리만큼 본문이 올라왔는가 ---------- */
+    var tabsAfter = tabs.getBoundingClientRect().top;
+    log(tabsAfter < 0, '탭바도 함께 스크롤됨 top = ' + tabsAfter.toFixed(1));
+
+    /* ---------- 4. 다시 올리면 제자리 ---------- */
+    w.scrollTo(0, 0);
+    await sleep(300);
+    log(Math.abs(hdr.getBoundingClientRect().top) < 2, '맨 위로 돌아오면 헤더 재등장');
+
+    /* ---------- 5. 콘솔 오류 ---------- */
+    log((w.__mmErrors || []).length === 0, 'JS 오류 ' + (w.__mmErrors || []).length + '건');
+    done();
+  }
+
+  frame.addEventListener('load', function () {
+    run().catch(function (e) { log(false, '실행 예외: ' + (e && e.message || e)); done(); });
+  });
+})();
+</script>
+</body>
+</html>

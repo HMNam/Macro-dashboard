@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>fng POST probe</title>
+<style>body{font:13px/1.6 monospace;background:#0b1220;color:#dbe6f5;padding:16px}
+.ok{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}</style>
+</head>
+<body>
+<h3>market_fng_daily POST 실패 원인 확인</h3>
+<div id="out">요청 중…</div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function log(c, m) { out.innerHTML += '<div class="' + c + '">' + m + '</div>'; }
+  out.innerHTML = '';
+
+  /* 실제 오늘 날짜로 POST — 프로덕션과 동일한 요청 */
+  var body = {
+    id: '2026-12-07',
+    date: '2026-12-07',
+    score: 39.83,
+    rating: 'fear',
+    rating_ko: '공포',
+    captured_at: new Date().toISOString(),
+    source: 'browser-cnn'
+  };
+
+  (async function () {
+    try {
+      log('warn', 'POST body: ' + JSON.stringify(body));
+      var r = await fetch('tables/market_fng_daily', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      log(r.ok ? 'ok' : 'bad', 'POST HTTP ' + r.status);
+      var txt = await r.text();
+      log(r.ok ? 'ok' : 'bad', 'response: ' + txt.slice(0, 800));
+
+      /* 결과 확인 */
+      var g = await fetch('tables/market_fng_daily?limit=3&sort=-date', { headers: { Accept: 'application/json' } });
+      var gj = await g.json();
+      log('ok', 'after POST total=' + gj.total);
+      (gj.data || []).forEach(function (row) {
+        log('ok', '  row id=' + row.id + ' date=' + row.date + ' score=' + row.score);
+      });
+      log('ok', 'DONE');
+    } catch (e) {
+      log('bad', 'FAIL ' + e.message);
+      log('ok', 'DONE');
+    }
+  })();
+})();
+</script>
+</body>
+</html>

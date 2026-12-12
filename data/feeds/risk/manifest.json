@@ -1,0 +1,123 @@
+{
+  "contractVersion": 1,
+  "description": "리스크 지표 데이터 연결 계약. 실데이터는 Yahoo Finance chart API(adjclose, 일별)로 수집해 이 계약에 등록했습니다. 브라우저는 동일출처에서 이 manifest와 여기에 선언된 CSV만 읽습니다.",
+  "updatedAt": "2026-12-06",
+  "asOf": "2026-12-04",
+  "source": {
+    "provider": "Yahoo Finance chart API",
+    "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}?range=5y&interval=1d&events=div%2Csplit",
+    "priceKind": "adjclose (수정종가)",
+    "interval": "1d",
+    "range": "5y",
+    "collectedAt": "2026-12-06",
+    "lastTradingDate": "2026-12-04",
+    "periodFrom": "2021-12-06",
+    "archive": {
+      "file": "data/feeds/risk/risk-feeds.zip",
+      "note": "수집 원본 묶음입니다. 로더는 개별 CSV 경로를 먼저 시도하고, 없으면 이 아카이브에서 같은 파일명을 읽습니다. 스키마(date,close)와 파일명은 계약 그대로입니다."
+    }
+  },
+  "csvFormat": {
+    "header": "date,close  (또는 Date,Close / Date,Adj Close / date,adjclose)",
+    "dateFormats": ["YYYY-MM-DD", "YYYY/MM/DD", "YYYYMMDD"],
+    "close": "음수/0/빈 값은 무효 행으로 제외합니다.",
+    "encoding": "UTF-8 (BOM 허용)",
+    "rules": [
+      "시계열은 오름차순으로 정렬해 저장합니다.",
+      "같은 날짜가 중복되면 뒤에 나온 값을 사용합니다.",
+      "결측은 '하락'이 아니라 '무효'입니다. 분모에서 제외합니다."
+    ]
+  },
+  "us": {
+    "asOf": "2026-12-04",
+    "collectedAt": "2026-12-06",
+    "series": {
+      "TIP": {
+        "label": "TIP — iShares TIPS Bond ETF",
+        "symbol": "TIP",
+        "file": "data/feeds/risk/TIP.csv",
+        "priceKind": "adjusted_close",
+        "source": "Yahoo Finance adjclose",
+        "status": "connected",
+        "lastDate": "2026-12-04",
+        "rows": 1255,
+        "note": "월말 확정 수정종가 6개 단순평균 대비 괴리율. 월중에는 최신 확정 일봉을 가종가로 쓰는 잠정값을 별도 표시."
+      },
+      "QQQ": {
+        "label": "QQQ — Invesco QQQ Trust",
+        "symbol": "QQQ",
+        "file": "data/feeds/risk/QQQ.csv",
+        "priceKind": "adjusted_close",
+        "source": "Yahoo Finance adjclose",
+        "status": "connected",
+        "lastDate": "2026-12-04",
+        "rows": 1255,
+        "note": "동일 방식 괴리율 + 최근 20거래일 변동성 경보(직전 3년 중앙값 대비 2배)."
+      }
+    }
+  },
+  "kr": {
+    "asOf": "2026-12-04",
+    "collectedAt": "2026-12-06",
+    "universe": {
+      "status": "connected",
+      "confirmedAt": "2026-12-06",
+      "asOf": "2026-12-04",
+      "source": "Yahoo Finance adjclose (한국 ETF 심볼 {6자리}.KS)",
+      "whyUnknown": null,
+      "criteria": "대표 섹터 1종목씩 · 중복 테마/레버리지/인버스/광범위 지수 제외 · 편입일 명시",
+      "note": "영상의 45종목 목록은 확인되지 않았습니다. 아래 15종은 사용자가 지정한 고정 유니버스이며, 영상 목록과 같다고 주장하지 않습니다.",
+      "etfs": [
+        { "ticker": "091160", "name": "KODEX 반도체", "sector": "반도체", "symbol": "091160.KS", "file": "data/feeds/risk/091160.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "091170", "name": "KODEX 은행", "sector": "은행", "symbol": "091170.KS", "file": "data/feeds/risk/091170.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "091180", "name": "KODEX 자동차", "sector": "자동차", "symbol": "091180.KS", "file": "data/feeds/risk/091180.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "117460", "name": "KODEX 에너지화학", "sector": "에너지화학", "symbol": "117460.KS", "file": "data/feeds/risk/117460.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "117680", "name": "KODEX 철강", "sector": "철강", "symbol": "117680.KS", "file": "data/feeds/risk/117680.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "102960", "name": "KODEX 기계장비", "sector": "기계장비", "symbol": "102960.KS", "file": "data/feeds/risk/102960.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "140710", "name": "KODEX 운송", "sector": "운송", "symbol": "140710.KS", "file": "data/feeds/risk/140710.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "117700", "name": "KODEX 건설", "sector": "건설", "symbol": "117700.KS", "file": "data/feeds/risk/117700.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "266420", "name": "KODEX 헬스케어", "sector": "헬스케어", "symbol": "266420.KS", "file": "data/feeds/risk/266420.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "305720", "name": "KODEX 2차전지산업", "sector": "2차전지", "symbol": "305720.KS", "file": "data/feeds/risk/305720.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "140700", "name": "KODEX 보험", "sector": "보험", "symbol": "140700.KS", "file": "data/feeds/risk/140700.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "228790", "name": "TIGER 화장품", "sector": "화장품", "symbol": "228790.KS", "file": "data/feeds/risk/228790.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "228800", "name": "TIGER 여행레저", "sector": "여행레저", "symbol": "228800.KS", "file": "data/feeds/risk/228800.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "157490", "name": "TIGER 소프트웨어", "sector": "소프트웨어", "symbol": "157490.KS", "file": "data/feeds/risk/157490.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
+        { "ticker": "139280", "name": "TIGER 200 필수소비재", "sector": "필수소비재", "symbol": "139280.KS", "file": "data/feeds/risk/139280.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" }
+      ]
+    },
+    "kospi": {
+      "label": "KOSPI 지수",
+      "symbol": "^KS11",
+      "file": "data/feeds/risk/KOSPI.csv",
+      "priceKind": "close",
+      "source": "Yahoo Finance adjclose",
+      "status": "connected",
+      "lastDate": "2026-12-04",
+      "rows": 1221,
+      "note": "낙폭은 252거래일 고점 대비(양수). 급락 경보는 60거래일 연율 변동성이 직전 3년 중앙값의 2배를 넘을 때와 동시 충족해야 합니다."
+    }
+  },
+  "requirements": {
+    "us": {
+      "lookbackMonths": 6,
+      "volWindow": 20,
+      "baselineYears": 3,
+      "volAlertRatio": 2,
+      "minReturns": 21,
+      "minBaseline": 60,
+      "prepNote": "변동성 기준선(직전 3년 중앙값)을 만들려면 최소 3년 이상의 일별 시계열이 필요합니다. 현재 2021-12-06부터 있어 충족됩니다."
+    },
+    "kr": {
+      "maWindow": 120,
+      "minCoverage": 0.8,
+      "changeWindow": 20,
+      "ddWindow": 252,
+      "crashDrawdown": 24,
+      "volWindow": 60,
+      "baselineYears": 3,
+      "volAlertRatio": 2,
+      "volPrepDays": 60,
+      "prepNote": "breadth 는 ETF별 120거래일이 필요합니다. 코스피 낙폭 창은 252거래일, 3년 중앙값 비교의 준비기간은 60거래일로 서로 별도로 적용됩니다."
+    }
+  }
+}

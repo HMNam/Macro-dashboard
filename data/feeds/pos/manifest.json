@@ -1,0 +1,37 @@
+{
+  "_comment": "포지셔닝 탭(M_포지셔닝 8개 지표)을 2022.05 이후로 잇는 데이터 계약. 원본 워크북은 수정하지 않습니다. 브라우저는 CORS 때문에 ECOS를 직접 부를 수 없어 아래 url 을 서버측에서 받아 file 로 커밋한 것을 읽습니다.",
+  "updatedAt": "2026-12-09",
+  "bubble": {
+    "formula": "서울 B=(K−I)−(G−E) · 수도권 C=(J−I)−(F−E) · 경기 D=(L−I)−(H−E)  (I~L 매매: 전국/수도권/서울/경기, E~H 전세: 전국/수도권/서울/경기) — DATA_버블지수 시트의 원래 수식",
+    "source": "한국부동산원 유형별 주택가격지수(아파트) · ECOS 901Y113(매매)·901Y114(전세), 기준월 2025.03=100",
+    "oldSource": "ECOS 7.7.4/7.7.5 (2017.11=100) — 이후 901Y093/094(2021.06=100, 2025.03 종료)를 거쳐 901Y113/114(2025.03=100)로 개편",
+    "link": {
+      "method": "원본(2017.11=100)과 새 지수가 겹치는 2021.06~2021.12 7개월의 비율 평균으로 새 지수를 2017.11=100 수준으로 환산한 뒤 원래 수식을 그대로 적용",
+      "ratio": { "saleAll": 1.064201, "saleCap": 1.174027, "saleSeoul": 1.170408, "saleGG": 1.181230, "jeonseAll": 0.971719, "jeonseCap": 0.986548, "jeonseSeoul": 0.987458, "jeonseGG": 0.976243 },
+      "overlapMaxError": { "seoul": 0.109, "capital": 0.120, "gyeonggi": 0.072 },
+      "workbookNote": "워크북의 마지막 두 행(2022.02~03)은 공식 지수와 비율이 달라(서울 매매 1.180·1.191 vs 1.170) 잠정치로 보이며, 특히 2022.03 경기 버블지수가 15.08→9.30으로 급락한 것은 매매_경기 원자료(141.94→138.24)가 한 달 만에 3.7p 떨어진 입력값 때문입니다. 공식 지수로 다시 계산하면 2022.03은 서울 1.65·수도권 8.97·경기 14.25입니다."
+    },
+    "files": {
+      "sale":   { "all": "s_all", "cap": "s_cap", "seoul": "s_seoul", "gg": "s_gg" },
+      "jeonse": { "all": "j_all", "cap": "j_cap", "seoul": "j_seoul", "gg": "j_gg" },
+      "windows": 6,
+      "urlPattern": "https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/{901Y113|901Y114}/M/{from}/{to}/H69B/{R70A|R70B|R70F|R70G}"
+    },
+    "kbReference": {
+      "note": "부동산원 지수가 ECOS에서 2026.01 이후 갱신되지 않아, 이후 서울 흐름은 KB 아파트 지수(2026.01=100)로 방향만 참고합니다. 지수 체계가 달라 버블지수에 이어 붙이지 않습니다.",
+      "files": { "saleSeoul": ["kb_s_seoul_1", "kb_s_seoul_2", "kb_s_seoul_3"], "saleAll": ["kb_s_all_1", "kb_s_all_2", "kb_s_all_3"], "jeonseSeoul": ["kb_j_seoul_1", "kb_j_seoul_2", "kb_j_seoul_3"], "jeonseAll": ["kb_j_all_1", "kb_j_all_2", "kb_j_all_3"] },
+      "source": "KB국민은행 주택가격지수 · ECOS 901Y062(매매)/901Y063(전세) P63AC·P63ACA / P64AC·P64ACA"
+    }
+  },
+  "series": {
+    "corpBBB": { "source": "한국은행 ECOS 721Y001/7030000 회사채(장외3년, BBB-)", "files": ["ov_corpBBB.json", "h_cb1.json", "h_cb2.json", "h_cb3.json", "h_cb4.json", "h_cb5.json", "h_cb6.json"] },
+    "gov3":    { "source": "한국은행 ECOS 721Y001/5020000 국고채(3년)", "files": ["ov_gov3.json", "h_go1.json", "h_go2.json", "h_go3.json", "h_go4.json", "h_go5.json", "h_go6.json"] },
+    "deposit": { "source": "한국은행 ECOS 121Y002/BEABAA2 예금은행 수신금리(저축성수신, 신규취급액) — 워크북 2022.03 값 1.74와 일치", "files": ["pos/dep_1.json", "pos/dep_2.json", "pos/dep_3.json", "pos/dep_4.json", "pos/dep_5.json", "pos/dep_6.json"] },
+    "us10":    { "source": "FRED DGS10 (일별)", "csv": "h_us10.csv" },
+    "m2":      { "source": "한국은행 ECOS 161Y005 M2(평잔, 계절조정)", "files": ["ov_m2.json", "h_m2_1.json", "h_m2_2.json", "h_m2_3.json", "h_m2_4.json", "h_m2_5.json", "h_m2_6.json", "h_m2_7.json"] },
+    "baseMoney": { "source": "한국은행 ECOS 102Y004 본원통화(평잔, 계절조정)", "files": ["ov_bm.json", "h_bm_1.json", "h_bm_2.json", "h_bm_3.json", "h_bm_4.json", "h_bm_5.json", "h_bm_6.json", "h_bm_7.json"] }
+  },
+  "notConnected": {
+    "per": "한국주식기대수익률(1/KRX100 PER)의 원천인 KRX 정보데이터시스템은 이 환경에서 접속이 거부됩니다(HTTP 403·301), KRX Open API는 인증키가 필요합니다(HTTP 401). 숫자를 만들지 않고 원본 2022.05 값만 표시합니다."
+  }
+}

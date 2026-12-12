@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>김영익 경제지표 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:16px;font-size:13px;line-height:1.6}
+  .row{padding:4px 8px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}
+  .ng{color:#b3261e;font-weight:700}
+  #sum{padding:10px;border-radius:6px;font-weight:700;margin-bottom:12px;background:#eee}
+</style>
+</head>
+<body>
+<h1>김영익 경제지표 검증</h1>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<iframe id="app" src="../index.html" style="width:1280px;height:900px;border:1px solid #ccc;margin-top:12px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out'), sum = document.getElementById('sum');
+  var fails = 0, total = 0;
+  function log(ok, msg) {
+    total++; if (!ok) fails++;
+    var line = (ok ? 'PASS' : 'FAIL') + ' ' + msg;
+    console.log('T ' + line);
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' + (ok ? 'PASS' : 'FAIL') + '</span> ' + msg.replace(/</g, '&lt;') + '</div>';
+  }
+  function finish() {
+    sum.textContent = fails === 0 ? 'ALL PASS (' + total + ' checks)' : 'FAIL ' + fails + ' / ' + total;
+    sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+    console.log('ECON-TEST TOTAL ' + total + ' · PASS ' + (total - fails) + ' · FAIL ' + fails);
+  }
+  var frame = document.getElementById('app'), tries = 0;
+
+  function start() {
+    var w = frame.contentWindow, d;
+    try { d = w.document; } catch (e) { d = null; }
+    if (!d || !w.MMEconEngine || !d.querySelector('.mm-tab')) {
+      if (++tries < 120) return setTimeout(start, 500);
+      log(false, 'iframe/엔진 로드 실패'); return finish();
+    }
+    var t = d.querySelector('.mm-tab[data-view="econ"]'); if (t) t.click();
+    var waited = 0;
+    (function wait() {
+      var g = w.document.getElementById('econGuideCards');
+      var st = g ? g.getAttribute('data-econ') : null;
+      if (st !== 'settled' && st !== 'error' && waited++ < 60) return setTimeout(wait, 500);
+      setTimeout(function () { run(w, st); }, 800);
+    })();
+  }
+
+  async function run(w, st) {
+    var d = w.document;
+    log(st === 'settled', 'econGuideCards data-econ=' + st);
+    var res = w.MMEconEngine.current();
+    log(!!res, '엔진 결과 존재');
+    if (!res) return finish();
+
+    /* 1) 시트 → 가이드 */
+    var g = res.guide.items;
+    log(g.length === 13, 'DATA_경제지표 13개 지표 (실제 ' + g.length + ')');
+    var keyTotal = g.reduce(function (a, b) { return a + (b.keys || []).length; }, 0);
+    log(keyTotal >= 15, '붉은 글씨 핵심 구간 ' + keyTotal + '곳 수록');
+    var ind = g.filter(function (x) { return x.id === 'industry'; })[0];
+    log(ind && ind.keys.some(function (k) { return /선행지수 순환변동치/.test(k); }), '산업활동 핵심: 선행지수 순환변동치');
+    var rt = g.filter(function (x) { return x.id === 'rates'; })[0];
+    log(rt && rt.keys.indexOf('장단기 금리차 모니터링') >= 0, '금리 핵심: 장단기 금리차 모니터링');
+    log(g.every(function (x) { return x.title && x.category && x.source; }), '모든 지표에 A(분류)·B(제목)·C(출처)');
+
+    /* 2) 계열 최신성 — 지어낸 미래값 없음 */
+    var now = new Date(); var capM = now.getFullYear() + ('0' + (now.getMonth() + 1)).slice(-2);
+    var monthly = ['lead','coinc','inv','shp','exports','imports','cliKOR','cliCHN','cliJPN','cliIND','cliIDN','unemp','employed','cpiYoY','kr10','kr3m','us10','us2','baseRate','fx','ca','m2','baseMoney','bsi','csi'];
+    monthly.forEach(function (id) {
+      var p = res.series[id];
+      if (!p) { log(false, id + ' 계열 없음'); return; }
+      var L = p[p.length - 1].t;
+      var gap = (Number(capM.slice(0,4)) - Number(L.slice(0,4))) * 12 + (Number(capM.slice(4)) - Number(L.slice(4)));
+      log(gap >= 0 && gap <= 6, id + ' 최신 ' + L + ' (현재월과 ' + gap + '개월, 미래값 없음)');
+    });
+    log(res.errors.length === 0, '읽지 못한 계열 ' + res.errors.length + '건 ' + res.errors.join('/'));
+
+    /* 3) 단위 스케일 상식 */
+    function L(id) { var p = res.series[id]; return p ? p[p.length - 1].v : NaN; }
+    log(L('exports') > 100 && L('exports') < 2000, '수출 억달러 범위 ' + L('exports').toFixed(0));
+    log(L('employed') > 2000 && L('employed') < 4000, '취업자 만명 범위 ' + L('employed').toFixed(0));
+    log(L('m2') > 1000 && L('m2') < 10000, 'M2 조원 범위 ' + L('m2').toFixed(0));
+    log(L('gdp') > 100 && L('gdp') < 2000, '실질GDP 조원 범위 ' + L('gdp').toFixed(0));
+    log(Math.abs(L('ca')) < 2000, '경상수지 억달러 범위 ' + L('ca').toFixed(0));
+    log(L('fx') > 800 && L('fx') < 2500, '환율 원 범위 ' + L('fx').toFixed(0));
+
+    /* 4) 판정 엔진 단위 */
+    var T = w.MMEconEngine._t;
+    var pts = function (arr) { return arr.map(function (v, i) { return { t: T.addM('202401', i), v: v }; }); };
+    log(T.streak(pts([1,2,3,2.5,2,1.5])).dir === -1 && T.streak(pts([1,2,3,2.5,2,1.5])).n === 3, 'streak: 3개월 연속 하락');
+    log(T.cliPhase(pts([100.5, 100.8])).name === '확장', 'CLI ≥100·상승 = 확장');
+    log(T.cliPhase(pts([101, 100.6])).name === '하강(둔화)', 'CLI ≥100·하락 = 하강');
+    log(T.cliPhase(pts([99.5, 99.2])).name === '수축', 'CLI <100·하락 = 수축');
+    log(T.cliPhase(pts([98.5, 98.9])).name === '회복', 'CLI <100·상승 = 회복');
+    var inv = T.spreadSignal('X', pts([0.5,0.4,0.2,0.1,0,-0.1,-0.2]));
+    log(inv.status === 'neg' && inv.short === '역전', '금리차 음수 = 역전·경계');
+    var unv = T.spreadSignal('X', pts([-0.3,-0.2,-0.1,0.1,0.2,0.3,0.4]));
+    log(unv.status === 'warn' && /역전 해소/.test(unv.short), '최근 역전 해소 = 주의');
+    log(T.combine([{status:'pos'},{status:'pos'}]) === 'pos' && T.combine([{status:'neg'},{status:'neg'}]) === 'neg', 'combine 우호/경계');
+    log(T.combine([]) === 'na', '신호 없으면 na(지어내지 않음)');
+    log(T.addM('202611', 6) === '202705' && T.addM('202601', -1) === '202512', 'addM 연도 넘김');
+
+    /* 5) 결과 구조 */
+    var R = {}; res.results.forEach(function (r) { R[r.id] = r; });
+    log(res.results.length === 13, '해석 결과 13개');
+    var rel = res.releases || {};
+    log(!!(rel.bok_flow && rel.bok_flow.q), '자금순환 보도자료 병합 결과 존재 (' + (rel.bok_flow ? rel.bok_flow.count + '건' : '없음') + ')');
+    var bq = rel.bok_flow ? rel.bok_flow.q.quarters : [];
+    log(bq[0] === '2024Q3' && bq[bq.length - 1] === '2026Q2' && bq.length === 8, '자금순환 분기 ' + bq.join(','));
+    var hhI = bq.indexOf('2025Q3');
+    log(hhI >= 0 && rel.bok_flow.q.sector.hh[hhI] === 59 && rel.bok_flow.q.sector.corp[hhI] === -20, '2025Q3은 최신 보도자료의 개정치(가계 59.0, 기업 −20.0) 사용');
+    log((rel.bok_flow.revisions || []).length > 0, '개정 이력 ' + (rel.bok_flow.revisions || []).length + '건 감지');
+    log(rel.bok_flow.annual && rel.bok_flow.annual.period === '2025', '연간 보도자료(2025) 별도 보관');
+    log(rel.fki_bsi && rel.fki_bsi.outlook.length >= 270 && rel.fki_bsi.outlook[rel.fki_bsi.outlook.length - 1].t === '202612', '한경협 BSI 전망치 ' + (rel.fki_bsi ? rel.fki_bsi.outlook.length : 0) + '개월, 최신 202612');
+    log(rel.fki_bsi.outlook[rel.fki_bsi.outlook.length - 1].v === 100.6, '한경협 12월 전망 100.6 (보도자료 본문과 일치)');
+    log(R.flow.status !== 'na' && R.flow.signals.filter(function (s) { return s.key; }).length >= 3, '자금순환: 핵심(어느 주체·투자에 참고) 신호 ' + R.flow.signals.filter(function (s) { return s.key; }).length + '개 · ' + R.flow.headline);
+    log(/\[어느 주체\]/.test(R.flow.signals[0].text) && /가계/.test(R.flow.signals[0].text), '자금순환 첫 신호 = 어느 주체(잉여/부족)');
+    log(R.flow.signals.some(function (s) { return /외국인/.test(s.text); }) && R.flow.signals.some(function (s) { return /행선지/.test(s.text); }), '자금순환: 가계 자금 행선지·외국인 수급 해석');
+    log((R.flow.reportNotes || []).length >= 5, '자금순환 보도자료 요지 ' + (R.flow.reportNotes || []).length + '개');
+    log(R.bsiKeri.status !== 'na' && R.bsiKeri.signals.length >= 3, '한경협 BSI 판정 ' + R.bsiKeri.status + ' · ' + R.bsiKeri.headline);
+    var ST = w.MMReleaseStore._t;
+    log(ST.nextFor('bok_flow', '2026Q2').due === '2027-01-08' && ST.nextFor('bok_flow', '2026Q2').period === '2026Q3', '다음 자금순환(2026Q3) 예정일 2027-01-08 (9/30+100일, 작년 3/4분기 공표일 1/8과 일치)');
+    log(ST.nextFor('bok_flow', '2026Q1').due === '2026-10-08', '검산: 2026Q2 예정 10/8 ↔ 실제 공표 10/7');
+    log(ST.nextFor('bok_flow', '2026Q4').period === '2027Q1' && ST.nextFor('fki_bsi', '202612').period === '202701', '연도 넘김: 2027Q1 · 202701');
+    log(ST.dueStatus({ due: '2026-10-08' }, new Date(2026, 11, 9)).code === 'late' && ST.dueStatus({ due: '2026-12-20' }, new Date(2026, 11, 9)).code === 'ok', '지연 판정 (예정일+7일 초과 = 갱신 필요)');
+    log(rel.bok_flow.status !== 'late' && !R.flow.missing.some(function (m) { return /최신 보도자료 미반영/.test(m.label); }), '자금순환 2026Q2가 현재 최신 → 지연 경고 없음 (상태 ' + rel.bok_flow.status + ')');
+    log(rel.fki_bsi.next.period === '202701' && rel.fki_bsi.status !== 'late', '한경협 다음 = 2027년 1월 전망 (예정 ' + rel.fki_bsi.next.due + ', 상태 ' + rel.fki_bsi.status + ')');
+    ['industry','trade','employment','prices','rates','fx','bop','money','gdp','bsiBok','fiscal'].forEach(function (id) {
+      log(R[id].status !== 'na' && R[id].signals.length > 0, id + ' 판정 ' + R[id].status + ' · 신호 ' + R[id].signals.length + ' · ' + R[id].headline);
+    });
+    log(R.industry.signals.filter(function (s) { return s.key; }).length >= 2, '산업활동: 핵심 신호(선행지수·재고율) 2개 이상');
+    log(R.rates.signals.filter(function (s) { return s.key; }).length >= 2, '금리: 한국·미국 장단기 금리차 핵심 신호');
+    log(R.trade.missing.some(function (m) { return /품목별/.test(m.label); }), '수출입: 품목별 수출 미연결을 명시');
+    log(R.rates.missing.some(function (m) { return /중국/.test(m.label); }), '금리: 중국 금리차 미연결을 명시');
+    var badNum = res.results.some(function (r) { return r.signals.some(function (s) { return /NaN|undefined|Infinity/.test(s.text); }) || /NaN|undefined/.test(r.headline); });
+    log(!badNum, '코멘트에 NaN/undefined 없음');
+
+    /* 6) 렌더 */
+    var cards = d.querySelectorAll('#econGuideCards .eg-card');
+    log(cards.length === 13, '지표 카드 13개 (실제 ' + cards.length + ')');
+    var marks = d.querySelectorAll('#econGuideCards mark.eg-key').length;
+    log(marks >= 12, 'D열 지침 원문에 붉은 글씨 강조 ' + marks + '곳');
+    var canv = d.querySelectorAll('#econGuideCards canvas');
+    var drawn = [].filter.call(canv, function (c) { return w.Chart && w.Chart.getChart(c); }).length;
+    log(canv.length >= 15 && drawn === canv.length, '차트 ' + canv.length + '개 중 ' + drawn + '개 그려짐');
+    log(d.querySelectorAll('#econSummary .eg-chip').length === 13, '요약 칩 13개');
+    log(/우세|혼조|보류/.test((d.querySelector('#econSummary .eg-stance-v') || {}).textContent || ''), '종합 판정 표시: ' + ((d.querySelector('#econSummary .eg-stance-v') || {}).textContent || ''));
+    log(d.querySelectorAll('#econSummary .eg-keys li').length > 0, '핵심 지침 신호 목록 표시');
+    log(d.querySelectorAll('#econSources li').length >= 5, '출처 점검 목록 ' + d.querySelectorAll('#econSources li').length + '건');
+    log(d.querySelectorAll('.eg-keytag').length >= 6, '핵심 태그 ' + d.querySelectorAll('.eg-keytag').length + '개');
+    log(d.querySelectorAll('.eg-pipe').length === 2, '보도자료 파이프라인 패널 2개 (자금순환·한경협 BSI)');
+    log(!!d.querySelector('.eg-pipe[data-pipe="bok_flow"] input[type=file][accept*="pdf"]') && !!d.querySelector('.eg-pipe[data-pipe="fki_bsi"] input[type=file][accept*="xlsx"]'), '업로드 입력: 자금순환=PDF, BSI=xlsx');
+    var pb = d.querySelector('.eg-pipe[data-pipe="bok_flow"]');
+    log(!!pb && /2027-01-08/.test(pb.textContent) && /2026년 3\/4분기/.test(pb.textContent), '자금순환 패널에 다음 예정(2026년 3/4분기 · 2027-01-08) 표시');
+    log(!!d.querySelector('#eg-flow canvas') && w.Chart.getChart(d.querySelector('#eg-flow canvas')).config.type === 'bar', '자금순환 부문별 막대 차트');
+    log(!!w.MMLive && typeof w.MMLive.load === 'function', 'MMLive 계약 유지');
+    log((w.__mmErrors || []).length === 0, 'iframe JS 오류 ' + (w.__mmErrors || []).length + '건');
+    finish();
+  }
+  frame.addEventListener('load', function () {
+    try { frame.contentWindow.__mmErrors = []; frame.contentWindow.addEventListener('error', function (e) { frame.contentWindow.__mmErrors.push(e.message); }); } catch (e) {}
+  });
+  start();
+})();
+</script>
+</body>
+</html>

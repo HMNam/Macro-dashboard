@@ -1,0 +1,113 @@
+{
+  "_comment": "사용자가 업로드한 시장모니터링.xlsx 의 DATA_경제지표 시트 3~15행에서 A(분류)·B(지표)·C(출처)·D(지침) 열과, D열 안의 붉은 글씨 구간(keys)을 OOXML(styles.xml / sharedStrings 서식 run)에서 직접 읽어 옮긴 것입니다. 원본 워크북은 수정하지 않았습니다. 공백은 한 칸으로 정리했고 오탈자는 원문 그대로 두었습니다.",
+  "sourceFile": "시장모니터링.xlsx · DATA_경제지표",
+  "extractedAt": "2026-12-09",
+  "items": [
+    {
+      "id": "industry", "row": 3,
+      "category": "가계와 기업의 현재 경제상황",
+      "title": "산업활동 동향", "cycle": "매달 말일",
+      "source": "http://kostat.go.kr/portal/korea/kor_nw/1/1/index.board",
+      "guide": "동행지수순환변동치 : new normal 시대엔 활용하기 어려움 있음, 선행지수 순환변동치 : 저점대비 5-6개월 선행, 정점대비 5-19개월 선행, 재고율 : 출하,재고(경기 좋고 나쁨을 알수 있는 주요지표) 통계청 장기데이터 확인해볼것 산업생산, 설비가동률 확인 내구재주문, 산업재 가격지수 등을 보면 주문증가시 기업투자 상황이 호전될 시ㄴ호",
+      "keys": ["선행지수 순환변동치 : 저점대비 5-6개월 선행, 정점대비 5-19개월 선행,", "재고율 : 출하,재고(경기 좋고 나쁨을 알수 있는 주요지표) 통계청 장기데이터"]
+    },
+    {
+      "id": "trade", "row": 4,
+      "category": "무역시장의 내비게이션",
+      "title": "수출입 동향", "cycle": "매월 초",
+      "source": "http://www.motie.go.kr/motie/ne/presse/press2/bbs/bbsList.do",
+      "guide": "품목별 수출동향 도표 : 해당 산업의 국제경쟁력, 업황파악에 효과적, 일별수출동향으로 kospi 도 예측가능 OECD 선행지수: 발표는 2개월느리지만 6-9개월 뒤 경기흐름예측 (100기준:경기확장/하강) https://stats.oecd.org/Index.aspx?DataSetCode=MEI_CLI 아시아5개국(중일한인도인니)의 지수값으로 아시아경제흐름예측가능",
+      "keys": ["품목별 수출동향", "일별수출동향으로 kospi 도 예측", "OECD 선행지수:", "https://stats.oecd.org/Index.aspx?DataSetCode=MEI_CLI 아시아5개국(중일한인도인니)"]
+    },
+    {
+      "id": "fiscal", "row": 5,
+      "category": "정부의 수입과 지출 활동",
+      "title": "재정", "cycle": "비정기",
+      "source": "http://www.mosf.go.kr/pl/plMain.do?menuNo=5000000",
+      "guide": "국가채무 살펴보기, 우리나라와 대외관계(주요 투자국가) 베트남 등의 국가채무를 살펴보기 OECD economic outlook ; 브라질의 국가채무도 살펴보자 통합재정수지,국가 부채, 경상수지 확인 (INDEX.GO.KR)",
+      "keys": []
+    },
+    {
+      "id": "employment", "row": 6,
+      "category": "미래를 위한 전 세계적인 관심사",
+      "title": "고용", "cycle": "매월 중순",
+      "source": "http://kostat.go.kr/portal/korea/kor_nw/1/1/index.board",
+      "guide": "산업별 취업자, 종사별 취업자 확인 → 고용 증가추세 유망 업종을 확인하여 유망 동네를 판단하면 좋을듯 실업률, 고용률, 취업자수 증감 흐름 확인",
+      "keys": ["산업별 취업자, 종사별 취업자", "유망 업종", "유망 동네", "실업률, 고용률, 취업자수 증감 흐름 확인"]
+    },
+    {
+      "id": "prices", "row": 7,
+      "category": "가계와 기업 경제의 풍향계",
+      "title": "물가", "cycle": "매월 초",
+      "source": "http://kostat.go.kr/portal/korea/kor_nw/2/4/1/index.board",
+      "guide": "(가계)소비자 물가지수, 근원물가지수: 구매력과 물가는 반비례 → 물가가 오르면 소비재 판매량 저하예측 인플레이션이든 디플레이션이든 어느 한 방향으로 지속되는 것은 부정적",
+      "keys": ["구매력과 물가는 반비례"]
+    },
+    {
+      "id": "rates", "row": 8,
+      "category": "현재의 소비를 미래로 넘기는 대가",
+      "title": "금리", "cycle": "비정기",
+      "source": "http://www.bok.or.kr/portal/main/contents.do?menuNo=200643 http://yield.chinabond.com.cn/",
+      "guide": "금리가 높다->현재 돈이 귀하다; 돈이 쌀땐 씨를 뿌렸다가 돈이 비싸지면 거둬들이면서 주식투자(코스톨라니의 달걀모형), 금리와 통화는 반비례관계(단기적), 비례관계(장기적) 그러나 요즘은 통화가 증가해도 물가가 오르지 않고 있음(소득효과,피셔효과가 없음), 장단기 금리차 모니터링해라(미국,중국,한국)",
+      "keys": ["장단기 금리차 모니터링"]
+    },
+    {
+      "id": "flow", "row": 9,
+      "category": "가계와 기업의 건강지수",
+      "title": "자금순환", "cycle": "분기, 연간",
+      "source": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?menuNo=201264&nttId=11065338",
+      "sourceOld": "http://www.bok.or.kr/portal/bbs/P0000559/list.do?menuNo=200690&searchWrd=%EC%9E%90%EA%B8%88%EC%88%9C%ED%99%98&searchCnd=",
+      "guide": "가계, 기업 등 어느주체가 자금적으로 잉여,부족 상황인지 파악하여 투자에 참고할 것",
+      "keys": ["어느주체", "투자에 참고"]
+    },
+    {
+      "id": "fx", "row": 10,
+      "category": "외화에 대한 수요와 공급",
+      "title": "환율", "cycle": "수시",
+      "source": "http://ecos.bok.or.kr/",
+      "guide": "환율이 올랐다. 원화가치가 떨어졌다가 맞는표현 -> 수출증가, 수입감소, 국내물가상승, 외자도입 기업의 원금상환부담증가",
+      "keys": []
+    },
+    {
+      "id": "bop", "row": 11,
+      "category": "국외 거래의 흐름",
+      "title": "국제수지", "cycle": "매년 3월말",
+      "source": "http://www.bok.or.kr/portal/bbs/P0000559/list.do?menuNo=200690&searchWrd=%EA%B5%AD%EB%AF%BC%EA%B3%84%EC%A0%95&searchCnd=",
+      "guide": "경상수지 흑자(엄청난수준)이지만 이것은 인구구조와도 연관이 큼 인구노령화에 따른 저축률의 증가, 설비투자의 감소에 따라 흑자가 발생한 것임 ->앞으로도 노인인구의 부동산 투자, 생명공학쪽으로 돈이 몰릴 것으로 보임(미금, 분당)",
+      "keys": []
+    },
+    {
+      "id": "money", "row": 12,
+      "category": "국가 경제의 혈액",
+      "title": "통화", "cycle": "매월 중순",
+      "source": "http://www.bok.or.kr/portal/bbs/P0000559/list.do?menuNo=200690&searchWrd=%ED%86%B5%ED%99%94&searchCnd=1&sdate=&edate=",
+      "guide": "흐름과 양을 함께 봐야함 양 : m1(현금화가능), m2(현금화가아능), Lf(금융기관유동성), L(광의유동성) 확인 흐름: 통화승수(m2/본원통화); 통화량 확대/감소 과정의 비율, 선진국일수록 통화승수 높음 초과지급준비율높아지면 통화량 낮아짐,",
+      "keys": []
+    },
+    {
+      "id": "gdp", "row": 13,
+      "category": "시간에 따른 경제상황의 흐름",
+      "title": "국내총생산", "cycle": "분기",
+      "source": "http://www.bok.or.kr/portal/bbs/P0000559/list.do?menuNo=200690",
+      "guide": "잠재GDP > 실질 GDP 인 경우, 디플레이션 압력 있음, 한국은행 통화정책 방향 참고",
+      "keys": ["잠재GDP > 실질 GDP 인 경우, 디플레이션 압력 있음"]
+    },
+    {
+      "id": "bsiBok", "row": 14,
+      "category": "기업,개인의 체감경기",
+      "title": "한국은행 BSI (incl. 중소기업)", "cycle": "매월",
+      "source": "http://www.bok.or.kr/portal/bbs/P0000559/list.do?menuNo=200690&searchWrd=bsi&searchCnd=1&sdate=&edate=",
+      "guide": "",
+      "keys": []
+    },
+    {
+      "id": "bsiKeri", "row": 15,
+      "category": "기업,개인의 체감경기",
+      "title": "한국경제인협회 BSI (only 대기업)", "cycle": "매월",
+      "source": "https://www.fki.or.kr/kor/news/statement_detail.do?bbs_id=00037565&category=ST",
+      "sourceOld": "http://www.keri.org/web/www/keribsi",
+      "guide": "",
+      "keys": []
+    }
+  ]
+}

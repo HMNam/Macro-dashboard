@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>탭 구조 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:16px;font-size:13px;line-height:1.6}
+  .row{padding:4px 8px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}
+  .ng{color:#b3261e;font-weight:700}
+  #sum{padding:10px;border-radius:6px;font-weight:700;margin-bottom:12px;background:#eee}
+</style>
+</head>
+<body>
+<h1>탭 구조 검증</h1>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<iframe id="app" src="../index.html" style="width:1280px;height:900px;border:1px solid #ccc;margin-top:12px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var sum = document.getElementById('sum');
+  var lines = [];
+  var fails = 0;
+
+  function log(ok, msg) {
+    if (!ok) fails++;
+    lines.push(msg);
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' +
+      (ok ? 'PASS' : 'FAIL') + '</span> ' + msg + '</div>';
+  }
+
+  function done() {
+    var txt = (fails === 0 ? 'TABS-TEST TOTAL ' : 'TABS-TEST FAILS ') + fails;
+    sum.textContent = fails === 0 ? 'ALL PASS (' + lines.length + ' checks)' : 'FAIL ' + fails + ' / ' + lines.length;
+    sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+    console.log('TABS-TEST TOTAL ' + lines.length + ' · PASS ' + (lines.length - fails) + ' · FAIL ' + fails);
+    lines.forEach(function (m) { console.log('TABS-ITEM ' + m); });
+    document.title = txt;
+  }
+
+  var frame = document.getElementById('app');
+  var tries = 0;
+
+  function check() {
+    var d, w;
+    try { d = frame.contentDocument; w = frame.contentWindow; } catch (e) { d = null; }
+    if (!d || !d.querySelector('.mm-tab')) {
+      if (++tries < 120) return setTimeout(check, 500);
+      log(false, 'iframe 로드 실패');
+      return done();
+    }
+
+    var tabs = [].slice.call(d.querySelectorAll('.mm-tab')).map(function (t) { return t.textContent.trim(); });
+    log(tabs.length === 3, '탭 개수 3 → ' + tabs.length + ' [' + tabs.join(' | ') + ']');
+    log(tabs.join(',') === '개요,김영익 경제지표,포지셔닝', '탭 이름/순서 → ' + tabs.join(','));
+
+    var views = [].slice.call(d.querySelectorAll('.mm-view')).map(function (s) { return s.id; });
+    log(views.length === 3, '뷰 섹션 3 → ' + views.join(','));
+
+    ['updateBanner','riskScopeNote','extOverview','kpiGrid','notePanel','qualDonutOverview',
+     'qualSummary','diffPanel','posSummary','view-market','view-phases','view-update'].forEach(function (id) {
+      log(!d.getElementById(id), '제거 확인 #' + id);
+    });
+
+    var ov = d.getElementById('view-overview');
+    var heads = [].slice.call(ov.querySelectorAll('h2')).map(function (h) { return h.textContent.trim(); });
+    log(heads.length === 4, '개요 박스(h2) 4 → ' + heads.length + ' [' + heads.join(' / ') + ']');
+
+    ['riskBadges','fngNow','fngChart','qualChecklist','seriesChart'].forEach(function (id) {
+      log(!!d.getElementById(id), '개요 필수 호스트 #' + id);
+    });
+
+    ['MMUtil','MMDerive','MMCharts','MMExt','MMExtView','MMQuant','MMFngView','MMMarketPanels',
+     'MMViewOverview','MMViewPositioning','MMViewEcon','MMRiskView','MMApp'].forEach(function (n) {
+      log(typeof w[n] !== 'undefined', '전역 ' + n + ' 정의됨');
+    });
+    log(typeof w.MMViewMarket === 'undefined', 'MMViewMarket 제거됨');
+    log(typeof w.MMViewUpdate === 'undefined', 'MMViewUpdate 제거됨');
+    log(typeof w.MMViewPhases === 'undefined', 'MMViewPhases 제거됨');
+
+    var waited = 0;
+    (function waitData() {
+      var rb = d.getElementById('riskBadges');
+      var fn = d.getElementById('fngNow');
+      var quant = d.documentElement.getAttribute('data-quant');
+      var rbTxt = rb ? rb.textContent.trim() : '';
+      var rbBusy = /계산하는 중|계산 대기/.test(rbTxt);
+      var fngState = fn ? fn.getAttribute('data-state') : null;
+      var quantOk = quant === 'settled' || quant === 'error';
+
+      if ((rbBusy || !fngState || !quantOk) && waited < 60) {
+        waited++;
+        return setTimeout(waitData, 1000);
+      }
+
+      rbTxt = rb ? rb.textContent.replace(/\s+/g, ' ').trim() : '';
+      log(!rbBusy, '리스크 배지 계산 완료(' + waited + 's) → "' + rbTxt.slice(0, 120) + '"');
+      log(fngState === 'ready' || fngState === 'empty', 'CNN F&G data-state=' + fngState);
+      log(quantOk, '정량확장 data-quant=' + quant + ' · 확장 ' + d.documentElement.getAttribute('data-quant-extended') + '계열');
+
+      var errs = (w.__mmErrors || []).length;
+      log(errs === 0, 'iframe JS 오류 ' + errs + '건');
+
+      done();
+    })();
+  }
+
+  frame.addEventListener('load', function () {
+    var w = frame.contentWindow;
+    w.__mmErrors = [];
+    w.addEventListener('error', function (e) { w.__mmErrors.push(String(e.message)); });
+    setTimeout(check, 800);
+  });
+})();
+</script>
+</body>
+</html>

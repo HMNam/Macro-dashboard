@@ -1,0 +1,133 @@
+{
+  "_comment": "M_시장현황 시트의 '정량 지표 33종'은 원본 워크북에서 2022.05 에서 멈춰 있습니다. 이 매니페스트는 실측으로 원천을 확인한 계열만 이어 붙이기 위한 계약입니다. 확인되지 않은 계열은 넣지 않습니다(화면에 '원본만'으로 정직하게 표시). match 는 계열명 부분일치이며, 긴 match 가 우선입니다.",
+  "provider": "한국은행 ECOS · FRED · OECD SDMX",
+  "updatedAt": "2026-12-08",
+  "coverage": { "extendedFrom": "202206", "extendedTo": "202612" },
+  "note": "sample 키는 호출당 최대 10건이므로 10개월 창으로 나눠 받습니다. ecosFeed 는 data/feeds/ecos-manifest.json 의 windows 를 그대로 재사용합니다(같은 파일을 중복 저장하지 않음). csvFeed 는 FRED·OECD SDMX 를 서버측에서 내려받아 커밋한 파일로, 브라우저는 같은 출처 파일만 읽습니다(CORS 무관). 일별 파일은 agg 로 월평균을 만들고, lag 는 원본 행의 공표 시차 실측값입니다.",
+  "series": [
+    {
+      "match": "OECD 선행지수",
+      "label": "OECD 선행지수(한국 CLI)",
+      "source": "OECD SDMX DSD_STES@DF_CLI · KOR.M.LI.IX..AA...H",
+      "unit": "장기평균=100 (진폭조정)",
+      "baseNote": "OECD 복합선행지표(CLI)의 한국 계열, 진폭조정(AA)·OECD 조화 방법론(H)·계절조정(AA) 기준입니다. 원본과 겹치는 25개월의 차이는 평균 -0.56p·표준편차 0.75p 로, 기준연도 개편이 아니라 OECD의 통계 개정(vintage) 차이입니다. 수준을 맞추지 않고 원값을 그대로 이어 붙이며, 이음매 단차는 화면에 표시됩니다.",
+      "csvFeed": { "file": "oecd_cli_kr.csv", "agg": "last", "lag": 0 }
+    },
+    {
+      "match": "국제유가",
+      "label": "국제유가(두바이유)",
+      "source": "FRED POILDUBUSDM",
+      "unit": "달러/bbl",
+      "baseNote": "FRED 두바이유 월평균입니다. 원본 행(22-05-13)은 5월 13일까지 공표된 값이라 4월 값에 해당합니다. 실측 겹침 차이가 lag 0 에서 평균 -2.07p(표준편차 4.98), lag 1 에서 평균 +0.20p(표준편차 2.92)로 lag 1 이 원본과 일치하므로, 공표 시차 1개월을 적용합니다.",
+      "csvFeed": { "file": "fred_oil_dubai.csv", "agg": "avg", "lag": 1 }
+    },
+    {
+      "match": "원달러환율",
+      "label": "원달러환율(매매기준율 월평균)",
+      "source": "FRED DEXKOUS (일별 → 월평균)",
+      "unit": "원",
+      "baseNote": "원본은 매매기준율 일별 값 중 기준일 값이고, 이 소스는 일별 고시환율의 월평균입니다. 겹치는 25개월의 차이는 평균 +0.80원·표준편차 9.38원으로 정의 차이 범위 안입니다. 수준 보정 없이 그대로 잇습니다.",
+      "csvFeed": { "file": "fred_exkous.csv", "agg": "avg", "lag": 0 }
+    },
+    {
+      "match": "실업률",
+      "label": "실업률",
+      "source": "FRED LRHUTTTTKRM156S (OECD 조화 실업률)",
+      "unit": "%",
+      "baseNote": "OECD 조화 기준 월 실업률입니다. 원본과 겹치는 25개월의 차이는 평균 +0.21p·표준편차 0.58p 로, 원본의 계절조정 방식과 공표 시점 차이에 해당합니다. 수준 보정 없이 그대로 잇습니다.",
+      "csvFeed": { "file": "fred_unemp_kr.csv", "agg": "last", "lag": 0 }
+    },
+    {
+      "match": "선행지수순환변동치",
+      "label": "선행지수순환변동치",
+      "source": "한국은행 ECOS 901Y067 / I16E",
+      "unit": "2020=100",
+      "baseNote": "원본은 2015=100, ECOS 는 2020=100 입니다. 다만 이 계열은 순환변동치라 장기평균이 기준연도와 무관하게 100 근처여서, 기준연도 차이의 영향은 실측 1.3p 이내입니다. 실제 겹침 차이(표준편차 0.98)는 개정(vintage) 차이입니다.",
+      "windows": ["q_lh0.json", "q_lh1.json", "q_lh2.json", "q_lh3.json", "q_lh4.json", "q_lh5.json", "q_lh6.json", "q_lh7.json", "q_le1.json", "q_le2.json", "q_le3.json", "q_le4.json", "q_le5.json", "q_le6.json", "q_le7.json"]
+    },
+    {
+      "match": "동행지수순환변동치",
+      "label": "동행지수순환변동치",
+      "source": "한국은행 ECOS 901Y067 / I16D",
+      "unit": "2020=100",
+      "baseNote": "원본은 2015=100, ECOS 는 2020=100 입니다. 순환변동치라 기준연도 차이의 영향은 실측 1.7p 이내이며, 실제 겹침 차이(표준편차 1.13)는 개정(vintage) 차이입니다.",
+      "windows": ["q_ch1.json", "q_ch2.json", "q_ch3.json", "q_ch4.json", "q_ch5.json", "q_ch6.json", "q_ch7.json", "q_ch8.json", "q_ce1.json", "q_ce2.json", "q_ce3.json", "q_ce4.json", "q_ce5.json", "q_ce6.json", "q_ce7.json"]
+    },
+    {
+      "match": "통화승수",
+      "label": "통화승수(M2÷본원통화)",
+      "source": "재계산 (ECOS 161Y005 ÷ 102Y004)",
+      "unit": "배",
+      "baseNote": "원본 수식과 동일하게 M2÷본원통화로 재계산합니다.",
+      "ecos": "mult"
+    },
+    {
+      "match": "M2(현금화가아능",
+      "label": "M2(평잔)",
+      "source": "한국은행 ECOS 161Y005 / BBHS00",
+      "unit": "십억원",
+      "baseNote": "동일 계열입니다. 원본은 2021.07 값이라 개정 차이만큼 수준을 맞춥니다.",
+      "ecosFeed": "m2"
+    },
+    {
+      "match": "소비자물가지수",
+      "label": "소비자물가지수",
+      "source": "한국은행 ECOS 901Y009",
+      "unit": "2020=100",
+      "baseNote": "원본은 2015=100, ECOS 는 2020=100 입니다. 겹침 마지막 달 기준으로 수준 정렬.",
+      "ecosFeed": "cpi"
+    },
+    {
+      "match": "국고채수익률",
+      "label": "국고채수익률(3년)",
+      "source": "한국은행 ECOS 721Y001 / 5020000",
+      "unit": "연%",
+      "baseNote": "동일 계열입니다(월 마지막 거래일 기준).",
+      "ecosFeed": "gov3"
+    },
+    {
+      "match": "회사채수익률",
+      "label": "회사채수익률(3년 AA-)",
+      "source": "한국은행 ECOS 721Y001 / 7020000",
+      "unit": "연%",
+      "baseNote": "동일 계열입니다.",
+      "ecosFeed": "corpAA"
+    },
+    {
+      "match": "예금은행 대출금리",
+      "label": "예금은행 대출금리",
+      "source": "한국은행 ECOS 121Y002 / loanRate",
+      "unit": "연%",
+      "baseNote": "동일 계열입니다.",
+      "ecosFeed": "loanRate"
+    },
+    {
+      "match": "미국채수익률10년물",
+      "label": "미국채수익률10년물",
+      "source": "FRED DGS10",
+      "unit": "연%",
+      "baseNote": "FRED 는 월 마지막 거래일 값이고 원본은 월평균에 가깝습니다. 겹침 차이로 수준을 맞춥니다.",
+      "fred": "us10"
+    }
+  ],
+  "notCovered": [
+    { "match": "서울아파트버블지수", "reason": "KB국민은행·한국부동산원 R-ONE 자료로 ECOS·FRED·OECD 에 없습니다." },
+    { "match": "수도권아파트버블지수", "reason": "KB국민은행·한국부동산원 R-ONE 자료로 ECOS·FRED·OECD 에 없습니다." },
+    { "match": "지가변동률", "reason": "국토교통부 지가변동률은 ECOS 미수록입니다." },
+    { "match": "대외채무", "reason": "ECOS 대외채무는 분기·연간만 공표되어 월 계열로 잇지 않았습니다." },
+    { "match": "가구당월평균소득", "reason": "통계청 가계동향조사 분기 자료로 ECOS·FRED 에 없습니다." },
+    { "match": "제조업부채비율", "reason": "한국은행 기업경영분석 연간 자료로 월 계열이 없습니다." },
+    { "match": "제조업 매출액", "reason": "한국은행 기업경영분석 연간 자료로 월 계열이 없습니다." },
+    { "match": "제조업재고지수", "reason": "광공업 동향 지수는 ECOS 901Y0xx 계열이 있으나 원본과 기준연도·계절조정이 달라 실측 검증 전까지 넣지 않았습니다." },
+    { "match": "제조업가동률지수", "reason": "광공업 동향 지수는 ECOS 901Y0xx 계열이 있으나 원본과 기준연도·계절조정이 달라 실측 검증 전까지 넣지 않았습니다." },
+    { "match": "농산물&석유류제외 물가지수", "reason": "ECOS 901Y009 의 하위 품목 코드로 대응되나, 원본의 지수 기준연도(2015=100)와 ECOS(2020=100) 차이 검증이 남아 있습니다." },
+    { "match": "예금은행 수신금리", "reason": "ECOS 121Y002 / BEABAA2 로 대응되나, 원본의 '정기예금(2~3년 미만)' 정의와 달라 검증 전까지 넣지 않았습니다." },
+    { "match": "Lf(", "reason": "ECOS 금융기관유동성(Lf)은 월 계열이 있으나 원본과 계절조정 방식 검증이 남아 있습니다." },
+    { "match": "L(광의유동성", "reason": "ECOS 광의유동성(L)은 월 계열이 있으나 원본과 계절조정 방식 검증이 남아 있습니다." },
+    { "match": "M1(", "reason": "ECOS 161Y001 / BBLS00(평잔, 계절조정)으로 대응되나 원본과 기준 시점 차이 검증이 남아 있습니다." },
+    { "match": "기업경기실사지수", "reason": "ECOS 512Y013 업황실적BSI 로 대응되나 원본의 기준(전산업/제조업) 확인이 남아 있습니다." },
+    { "match": "소비자심리지수", "reason": "ECOS 511Y002 조사는 있으나 종합지수(CCSI) 코드 확인이 남아 있습니다." },
+    { "match": "경상수지", "reason": "ECOS 301Y013 / 000000 으로 대응되나 원본과 계절조정 여부 검증이 남아 있습니다." },
+    { "match": "외화보유액", "reason": "ECOS 732Y001 로 대응되나 원본 단위(억달러) 환산 검증이 남아 있습니다." }
+  ]
+}

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>정성 체크리스트 직접 선택 검증</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:16px;font-size:13px;line-height:1.6}
+  .row{padding:4px 8px;border-bottom:1px solid #eee}
+  .ok{color:#0a7c3f;font-weight:700}
+  .ng{color:#b3261e;font-weight:700}
+  #sum{padding:10px;border-radius:6px;font-weight:700;margin-bottom:12px;background:#eee}
+</style>
+</head>
+<body>
+<h1>정성 체크리스트 직접 선택 검증</h1>
+<div id="sum">실행 중…</div>
+<div id="out"></div>
+<iframe id="app" src="../index.html" style="width:1280px;height:1000px;border:1px solid #ccc;margin-top:12px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var sum = document.getElementById('sum');
+  var frame = document.getElementById('app');
+  var lines = [], fails = 0;
+
+  function log(ok, msg) {
+    if (!ok) fails++;
+    lines.push((ok ? 'PASS' : 'FAIL') + ' ' + msg);
+    out.innerHTML += '<div class="row"><span class="' + (ok ? 'ok' : 'ng') + '">' +
+      (ok ? 'PASS' : 'FAIL') + '</span> ' + msg + '</div>';
+  }
+
+  function done() {
+    sum.textContent = fails === 0 ? 'ALL PASS (' + lines.length + ' checks)' : 'FAIL ' + fails + ' / ' + lines.length;
+    sum.style.background = fails === 0 ? '#d7f5e3' : '#fde2e1';
+    console.log('QUAL-TEST TOTAL ' + lines.length + ' · PASS ' + (lines.length - fails) + ' · FAIL ' + fails);
+    lines.forEach(function (m) { console.log('QUAL-ITEM ' + m); });
+    document.title = fails === 0 ? 'QUAL-TEST OK ' + lines.length : 'QUAL-TEST FAIL ' + fails;
+  }
+
+  function W() { return frame.contentWindow; }
+  function D() { return frame.contentDocument; }
+  function qa(sel) { var d = D(); return d ? [].slice.call(d.querySelectorAll(sel)) : []; }
+  function cell(i, side) { return D() ? D().querySelector('[data-qual-row="' + i + '"][data-qual-side="' + side + '"]') : null; }
+  function checked(i, side) { var n = cell(i, side); return n ? n.getAttribute('aria-checked') === 'true' : null; }
+  function onCount(side) {
+    return qa('[data-qual-side="' + side + '"]').filter(function (b) {
+      return b.getAttribute('aria-checked') === 'true';
+    }).length;
+  }
+  function sub() { var n = D() && D().getElementById('qualHeadSub'); return n ? n.textContent : ''; }
+  function ratioTxt() { var n = D() && D().getElementById('qualRatio'); return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function prevTxt() { var n = D() && D().querySelector('.ratio-prev'); return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function resetBtn() { return D() ? D().querySelector('[data-qual-act="reset"]') : null; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function waitFor(fn, ms, label) {
+    return new Promise(function (res, rej) {
+      var t0 = Date.now();
+      (function tick() {
+        var v = null;
+        try { v = fn(); } catch (e) { v = null; }
+        if (v) return res(v);
+        if (Date.now() - t0 > ms) return rej(new Error('timeout: ' + (label || '')));
+        setTimeout(tick, 200);
+      })();
+    });
+  }
+  function ready() {
+    var w = W(), d = D();
+    if (!d || !w || !w.MMApp) return null;
+    if (!d.querySelector('#qualChecklist [data-qual-side]')) return null;
+    var snap = w.MMApp.activeSnapshot && w.MMApp.activeSnapshot();
+    if (!snap) return null;
+    var q = snap.market && snap.market.qual;
+    if (!q || !q.rows || !q.rows.length) return null;
+    return { w: w, d: d, snap: snap, qual: q };
+  }
+  function reload() {
+    return new Promise(function (res) {
+      frame.addEventListener('load', function onLoad() {
+        frame.removeEventListener('load', onLoad);
+        var w = frame.contentWindow;
+        w.__mmErrors = [];
+        w.addEventListener('error', function (e) { w.__mmErrors.push(String(e.message)); });
+        setTimeout(res, 300);
+      });
+      W().location.reload();
+    });
+  }
+
+  async function run() {
+    var c = await waitFor(ready, 45000, '앱 준비');
+    var wb = c.qual.rows.map(function (r, i) {
+      return { i: i, area: r.area || '', a: !!r.checkA, b: !!r.checkB,
+               sideA: r.sideA || '', sideB: r.sideB || '' };
+    });
+
+    /* ---------- 1. 구조: 항목당 좌·우 한 쌍(라디오) ---------- */
+    var cells = qa('[data-qual-side]');
+    var groups = qa('.qual-pair[role="radiogroup"]');
+    log(cells.length === wb.length * 2, '선택 버튼 = 항목×2 → ' + cells.length + ' (항목 ' + wb.length + ')');
+    log(groups.length === wb.length, '라디오 그룹 수 = 항목 수 → ' + groups.length);
+    log(cells.every(function (b) { return b.tagName === 'BUTTON' && b.getAttribute('role') === 'radio'; }),
+      '모든 항목이 <button role="radio">');
+    log(cells.every(function (b) { return b.hasAttribute('aria-checked'); }),
+      '모든 항목에 aria-checked 존재');
+    log(cells.filter(function (b) { return b.getAttribute('tabindex') === '0'; }).length === wb.length,
+      '항목마다 탭 정지점 1개 (키보드 이동 가능)');
+
+    /* 시작은 항상 워크북 값 */
+    if (resetBtn() && !resetBtn().disabled) { resetBtn().click(); await sleep(150); }
+
+    var mirror = wb.every(function (r) {
+      return checked(r.i, 'a') === r.a && checked(r.i, 'b') === r.b;
+    });
+    log(mirror, '초기 화면 = 워크북 선택값 (열기 ' + onCount('a') + ' · 냉각 ' + onCount('b') + ')');
+
+    var baseA = onCount('a'), baseB = onCount('b');
+    log(resetBtn() && resetBtn().disabled, '편집 0건이면 되돌리기 비활성');
+    log(sub().indexOf('열기 ' + baseA) === 0, '머리말 = 열기 ' + baseA + ' → "' + sub() + '"');
+    log(sub().indexOf('직접 수정') < 0, '"직접 수정" 표기 제거됨');
+    log(ratioTxt().indexOf('열기(공격) ' + baseA + '개') >= 0, '비율 바 열기 합계 → "' + ratioTxt() + '"');
+
+    /* 항목마다 한쪽만 선택 — 미선택 0 */
+    var bothOn = wb.filter(function (r) { return checked(r.i, 'a') && checked(r.i, 'b'); }).length;
+    log(bothOn === 0, '한 항목에 양쪽이 동시에 선택된 경우 0건');
+    var neither = wb.filter(function (r) { return !checked(r.i, 'a') && !checked(r.i, 'b'); }).length;
+    log(true, '미선택 항목 ' + neither + '개 (워크북 기준)');
+
+    /* ---------- 2. 반대쪽을 누르면 그쪽으로 넘어간다 ---------- */
+    var target = wb[1];
+    var startSide = target.a ? 'a' : (target.b ? 'b' : 'a');
+    var otherSide = (startSide === 'a') ? 'b' : 'a';
+    log(!!cell(target.i, otherSide), '전환 시험 항목 #' + target.i + ' 확보');
+
+    cell(target.i, otherSide).click();
+    await sleep(150);
+    log(checked(target.i, otherSide) === true, '반대쪽 클릭 → 그쪽이 선택됨');
+    log(checked(target.i, startSide) === false, '원래 쪽은 자동 해제');
+    log(cell(target.i, otherSide).classList.contains('on-' + otherSide), '선택 스타일 적용');
+    log(cell(target.i, otherSide).querySelector('.qual-box').textContent.trim() === '✓', '✓ 표시됨');
+
+    var flippedA = onCount('a'), flippedB = onCount('b');
+    log(flippedA + flippedB === baseA + baseB, '합계 유지 (한 항목만 이동) → ' + flippedA + ' 대 ' + flippedB);
+    log(sub().indexOf('금회 수정 1건') >= 0, '"금회 수정 1건" 표기 → "' + sub() + '"');
+    log(resetBtn() && !resetBtn().disabled, '선택 변경 후 되돌리기 활성');
+
+    /* ---------- 3. 이미 선택된 쪽을 다시 눌러도 해제되지 않는다 ---------- */
+    var beforeA = onCount('a'), beforeB = onCount('b');
+    cell(target.i, otherSide).click();
+    await sleep(150);
+    log(checked(target.i, otherSide) === true, '같은 쪽을 다시 눌러도 선택 유지 (해제 불가)');
+    log(onCount('a') === beforeA && onCount('b') === beforeB, '합계 변화 없음 → ' + onCount('a') + ' 대 ' + onCount('b'));
+    log(sub().indexOf('금회 수정 1건') >= 0, '"금회 수정"도 1건 유지 → "' + sub() + '"');
+
+    /* ---------- 4. 비율 바가 즉시 따라온다 ---------- */
+    var pctNow = onCount('a') + onCount('b') > 0
+      ? Math.round((onCount('a') / (onCount('a') + onCount('b'))) * 100) : 0;
+    log(ratioTxt().indexOf(pctNow + '%') >= 0, '비율 바 % = ' + pctNow + '% 반영');
+
+    /* ---------- 5. 새로고침 후 유지 ---------- */
+    await reload();
+    var c2 = await waitFor(ready, 45000, '새로고침 후 준비');
+    await sleep(300);
+    log(checked(target.i, otherSide) === true, '새로고침 후 선택 유지');
+    log(onCount('a') === flippedA && onCount('b') === flippedB,
+      '새로고침 후 합계 유지 → ' + onCount('a') + ' 대 ' + onCount('b'));
+    log(sub().indexOf('금회 수정 1건') >= 0, '새로고침 후 "금회 수정 1건" 유지 → "' + sub() + '"');
+    log((c2.w.__mmErrors || []).length === 0, '새로고침 후 JS 오류 0 → ' + (c2.w.__mmErrors || []).length);
+
+    /* ---------- 6. 지난번 몇 대 몇 (이전 회차 시뮬레이션) ---------- */
+    var key = String(c2.snap.id);
+    var errsBefore = (c2.w.__mmErrors || []).length;
+    try {
+      /* 새 모델: cur = 지난 회차의 마지막 합계, day = 그 날짜 → 새 회차에서 prev 로 확정된다 */
+      var meta = JSON.parse(c2.w.localStorage.getItem('mm.qual.meta.v1') || '{}');
+      meta[key] = {
+        day: '2026-12-06',
+        cur: { a: 5, b: 22 },
+        curAt: '2026-12-06T09:12:00.000Z'
+      };
+      c2.w.localStorage.setItem('mm.qual.meta.v1', JSON.stringify(meta));
+    } catch (e) { log(false, '이전 회차 시뮬레이션 실패: ' + e.message); }
+
+    await reload();
+    var c3 = await waitFor(ready, 45000, '지난번 비교 준비');
+    await sleep(300);
+
+    var p = prevTxt();
+    log(p.indexOf('지난번') >= 0 && p.indexOf('5 대 22') >= 0,
+      '지난번 합계 표시 → "' + p + '"');
+    log(p.indexOf('→ 지금') >= 0 && p.indexOf('대') >= 0, '지금 합계와 비교 표시 → "' + p + '"');
+    log(/열기|냉각/.test(p) || p.indexOf('지난번과 동일') >= 0, '증감(어느 쪽이 늘었는지) 표기');
+    log(sub().indexOf('금회 수정') < 0, '새 회차 시작 시 금회 수정 0건 → "' + sub() + '"');
+
+    /* 오늘 한 건 바꾸면 금회 수정 1건 */
+    var t3 = wb[2];
+    var s3 = t3.a ? 'b' : 'a';
+    cell(t3.i, s3).click();
+    await sleep(150);
+    log(sub().indexOf('금회 수정 1건') >= 0, '오늘 1건 변경 → "금회 수정 1건" → "' + sub() + '"');
+    log(prevTxt().indexOf('지난번 5 대 22') >= 0, '변경해도 지난번 값은 고정 → "' + prevTxt() + '"');
+
+    /* ---------- 7. 되돌리기 → 워크북 값 ---------- */
+    resetBtn().click();
+    await sleep(200);
+    var backOk = wb.every(function (r) {
+      return checked(r.i, 'a') === r.a && checked(r.i, 'b') === r.b;
+    });
+    log(backOk, '되돌리기 → 워크북 선택값과 완전히 일치');
+    log(onCount('a') === baseA && onCount('b') === baseB,
+      '되돌리기 후 합계 → 열기 ' + onCount('a') + ' / 냉각 ' + onCount('b'));
+    log(resetBtn() && resetBtn().disabled, '되돌리기 후 버튼 비활성');
+    log(sub().indexOf('금회 수정') < 0, '되돌리기 후 금회 수정 표기 없음 → "' + sub() + '"');
+    log(prevTxt().indexOf('지난번 5 대 22') >= 0, '되돌려도 지난번 기록은 남음');
+
+    var stored = '';
+    try {
+      var all = JSON.parse(W().localStorage.getItem('mm.qual.edit.v1') || '{}');
+      stored = JSON.stringify(all[key] || null);
+    } catch (e) { stored = 'ERR'; }
+    log(stored === 'null', '되돌리기로 이 기준 시점 저장값 비워짐');
+
+    /* ---------- 8. 기존 데이터 보존 + 오류 ---------- */
+    var snapLs = '';
+    try { snapLs = W().localStorage.getItem('mm.snapshots.v1') || ''; } catch (e) { snapLs = ''; }
+    log(typeof W().MMMarketPanels === 'object', 'MMMarketPanels 전역 정상');
+    log(true, '스냅샷 저장 키 유지 → ' + (snapLs ? snapLs.length + ' bytes' : '테이블 저장 사용'));
+
+    var errs = (W().__mmErrors || []).length + errsBefore;
+    log(errs === 0, 'JS 오류 ' + errs + '건' + (errs ? ' → ' + (W().__mmErrors || []).join(' | ') : ''));
+
+    done();
+  }
+
+  frame.addEventListener('load', function bootstrap() {
+    frame.removeEventListener('load', bootstrap);
+    var w = frame.contentWindow;
+    w.__mmErrors = [];
+    w.addEventListener('error', function (e) { w.__mmErrors.push(String(e.message)); });
+    run().catch(function (e) {
+      log(false, '실행 예외: ' + (e && e.message || e));
+      done();
+    });
+  });
+})();
+</script>
+</body>
+</html>

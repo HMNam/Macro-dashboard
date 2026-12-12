@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통합 테스트 · 실데이터 피드 (테스트 전용)</title>
+<style>
+  body { background:#0e1116; color:#eef2f8; font:14px/1.6 -apple-system,"Malgun Gothic",sans-serif; padding:24px; }
+  h1 { font-size:18px; margin:0 0 6px; }
+  p.lead { color:#a8b3c4; font-size:12.5px; margin:0 0 16px; }
+  .warn { border:1px solid rgba(245,181,68,.35); background:rgba(245,181,68,.08); color:#ffd48a; padding:10px 14px; border-radius:10px; font-size:12.5px; margin-bottom:16px; }
+  #summary { font-family:ui-monospace,monospace; font-size:15px; font-weight:700; padding:12px 16px; border-radius:10px; margin-bottom:16px; background:#171e28; border:1px solid rgba(255,255,255,.1); }
+  #summary.ok { border-color:rgba(74,222,128,.4); color:#4ade80; }
+  #summary.bad { border-color:rgba(255,107,107,.4); color:#ff6b6b; }
+  pre { background:#141a22; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:14px; font-size:12px; overflow:auto; white-space:pre-wrap; }
+  #done { height:1px; }
+</style>
+</head>
+<body>
+<h1>실데이터 피드 통합 테스트</h1>
+<p class="lead">동일출처 <code>data/feeds/risk/*.csv</code> 를 실제로 읽어 로더·엔진 연결을 검증합니다. <b>테스트 전용</b>이며 대시보드 UI 에서 로드하지 않습니다.</p>
+<div class="warn">이 페이지는 실제 커밋된 시세 파일을 읽습니다. 값을 새로 만들거나 꾸미지 않으며, 실패하면 실패로 남깁니다.</div>
+<div id="summary">실행 중…</div>
+<pre id="out"></pre>
+<div id="done"></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="../js/market/risk.js"></script>
+<script src="../js/market/risk-data.js"></script>
+<script src="feeds.test.js"></script>
+</body>
+</html>
