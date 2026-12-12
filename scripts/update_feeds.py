@@ -14,6 +14,7 @@ import json
 import os
 import re
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -275,19 +276,52 @@ def update_ecos_feeds(api_key: str) -> None:
 
 def update_krx_per(api_key: str) -> None:
     print("[선택] KRX100 PER 갱신 시도 중...")
-    for delta in range(0, 7):
-        d = (dt.date.today() - dt.timedelta(days=delta)).strftime("%Y%m%d")
-        url = f"https://data-dbg.krx.co.kr/svc/apis/idx/krx_dd_trd?basDd={d}"
+    per_path = FEEDS / "pos" / "krx100_per.json"
+    if not per_path.exists():
+        return
+    # KRX 정보데이터시스템 지수 PER/PBR/배당수익률 JSON (MDCSTAT00701)
+    for delta in range(0, 5):
+        d_obj = dt.date.today() - dt.timedelta(days=delta)
+        d_str = d_obj.strftime("%Y%m%d")
+        d_iso = d_obj.strftime("%Y-%m-%d")
         try:
-            data = fetch_json(url, timeout=12, headers={"AUTH_KEY": api_key})
-            blk = data.get("OutBlock_1") or []
-            row = next((x for x in blk if "KRX 100" in str(x.get("IDX_NM", ""))), None)
-            if row:
-                print(f"  -> KRX 100 조회 성공 ({d}): {row}")
+            body = urllib.parse.urlencode({
+                "bld": "dbms/MDC/STAT/standard/MDCSTAT00701",
+                "locale": "ko_KR",
+                "idxIndMidclssCd": "01",
+                "trdDd": d_str,
+                "share": "1",
+                "money": "1",
+                "csvxls_isNo": "false",
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd",
+                data=body,
+                headers={
+                    "User-Agent": UA,
+                    "Referer": "https://data.krx.co.kr/contents/MDC/MDI/mdiLoader/index.cmd?menuId=MDC0201010106",
+                    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            rows = data.get("output") or []
+            hit = next((x for x in rows if "KRX 100" in str(x.get("IDX_NM", ""))), None)
+            if hit and hit.get("PER"):
+                per_v = float(str(hit["PER"]).replace(",", ""))
+                pbr_v = float(str(hit.get("PBR") or 0).replace(",", ""))
+                dy_v = float(str(hit.get("DVD_YLD") or 0).replace(",", ""))
+                cur = json.loads(per_path.read_text(encoding="utf-8"))
+                existing = {r["date"]: r for r in cur.get("rows", []) if r.get("date")}
+                existing[d_iso] = {"date": d_iso, "per": per_v, "pbr": pbr_v, "dy": dy_v}
+                cur["rows"] = [existing[k] for k in sorted(existing.keys())[-30:]]
+                cur["updatedAt"] = dt.date.today().isoformat()
+                per_path.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                print(f"  -> KRX 100 PER 갱신 완료 ({d_iso}: PER={per_v})")
                 return
         except Exception:
             continue
-    print("  -> [안내] KRX API 응답 지연/차단으로 기존 파일을 유지합니다.")
+    print("  -> [안내] KRX 정보데이터시스템 접근 제한으로 기존 파일을 유지합니다.")
 
 
 def main() -> None:
@@ -315,11 +349,10 @@ def main() -> None:
         print("[안내] ECOS_API_KEY 미설정 — ECOS JSON은 기존 커밋본을 유지합니다.")
 
     krx_key = os.environ.get("KRX_API_KEY", "").strip()
-    if krx_key:
-        try:
-            update_krx_per(krx_key)
-        except Exception as e:
-            print(f"[경고] update_krx_per 예외: {e}")
+    try:
+        update_krx_per(krx_key)
+    except Exception as e:
+        print(f"[경고] update_krx_per 예외: {e}")
 
 
 if __name__ == "__main__":

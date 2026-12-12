@@ -78,8 +78,7 @@
         meta = (r.marketCycle ? '<span class="tag violet">' + U.esc(r.marketCycle) + '</span>' : '') +
           (r.sentiment ? '<span class="tag teal">심리: ' + U.esc(String(r.sentiment).replace(/\n/g, ' ')) + '</span>' : '');
       }
-      var was = '<div class="pos-was"><span class="d">원본 22.05</span><span class="t">' +
-        U.esc(U.presentValue(r.name, r.value).text) + ' · ' + U.esc([r.marketCycle, String(r.sentiment || '').replace(/\n/g, ' ')].filter(Boolean).join(' / ') || '-') + '</span></div>';
+      var was = '';
       var note = '';
       if (ex && !ex.connected && ex.reason) note = '<p class="pos-na">미연결 — ' + U.esc(ex.reason) + '</p>';
       else if (ex && ex.key === 'per' && ex.manual && L) note = '<p class="pos-na">수동 입력 · PER ' + f2(L.per) + '배 · PBR ' + f2(L.pbr) + ' · 배당 ' + f2(L.dy) + '% — ' + U.esc(L.why) + '</p>';
