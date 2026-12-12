@@ -81,7 +81,7 @@
       var was = '';
       var note = '';
       if (ex && !ex.connected && ex.reason) note = '<p class="pos-na">미연결 — ' + U.esc(ex.reason) + '</p>';
-      else if (ex && ex.key === 'per' && ex.manual && L) note = '<p class="pos-na">수동 입력 · PER ' + f2(L.per) + '배 · PBR ' + f2(L.pbr) + ' · 배당 ' + f2(L.dy) + '% — ' + U.esc(L.why) + '</p>';
+      else if (ex && ex.key === 'per' && ex.manual && L) note = '<p class="pos-na">PER ' + f2(L.per) + '배 · PBR ' + f2(L.pbr) + ' · 배당 ' + f2(L.dy) + '% — ' + U.esc(L.why) + '</p>';
       return '' +
         '<article class="card card-tight pos-card" data-pos="' + U.esc(ex ? ex.key : '') + '">' +
           '<div class="pos-top">' +

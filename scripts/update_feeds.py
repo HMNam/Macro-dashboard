@@ -324,6 +324,38 @@ def update_krx_per(api_key: str) -> None:
     print("  -> [안내] KRX 정보데이터시스템 접근 제한으로 기존 파일을 유지합니다.")
 
 
+
+def update_naver_foreign_flow() -> None:
+    print("[추가] 네이버 증권 코스피 일별 외국인 순매수 갱신 중...")
+    out_path = FEEDS / "jcj_foreign_daily.json"
+    url = "https://m.stock.naver.com/api/index/KOSPI/trend"
+    data = fetch_json(url, timeout=15)
+    biz = str(data.get("bizdate") or "").strip()
+    if len(biz) != 8 or not biz.isdigit():
+        print("  -> [경고] 네이버 응답 날짜 형식 오류:", biz)
+        return
+    d_iso = f"{biz[:4]}-{biz[4:6]}-{biz[6:8]}"
+    def pnum(v):
+        return int(str(v or "0").replace(",", "").replace("+", "").strip() or "0")
+    row = {
+        "date": d_iso,
+        "foreign": pnum(data.get("foreignValue")),
+        "personal": pnum(data.get("personalValue")),
+        "institutional": pnum(data.get("institutionalValue")),
+    }
+    cur = {"updatedAt": dt.date.today().isoformat(), "unit": "억원", "source": "네이버 증권 KOSPI 투자자별 매매동향", "rows": []}
+    if out_path.exists():
+        try:
+            cur = json.loads(out_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    by_date = {r["date"]: r for r in cur.get("rows", []) if r.get("date")}
+    by_date[d_iso] = row
+    cur["rows"] = [by_date[k] for k in sorted(by_date.keys())[-60:]]
+    cur["updatedAt"] = dt.date.today().isoformat()
+    out_path.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"  -> 코스피 외국인({d_iso}): {row['foreign']:+,}억원")
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--longterm-only", action="store_true", help="장기 백테스트 JSON만 생성")
@@ -333,7 +365,7 @@ def main() -> None:
         build_longterm_feed()
         return
 
-    for fn in (update_yahoo_risk_feeds, update_econ_csv_feeds, build_longterm_feed):
+    for fn in (update_yahoo_risk_feeds, update_econ_csv_feeds, build_longterm_feed, update_naver_foreign_flow):
         try:
             fn()
         except Exception as e:

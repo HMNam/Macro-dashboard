@@ -19,6 +19,7 @@
   ];
 
   var ltCache = null;
+  var ffCache = null;
   var ltChart = null;
   var ltRange = 'all';
   var ltLogScale = true;
@@ -63,6 +64,16 @@
   function toneTag(tone, text) {
     var cls = tone && tone !== 'gray' ? 'tag ' + tone : 'tag';
     return '<span class="' + cls + '">' + U.esc(text) + '</span>';
+  }
+
+  async function loadForeignDaily() {
+    if (ffCache) return ffCache;
+    try {
+      var r = await fetch('data/feeds/jcj_foreign_daily.json', { cache: 'no-store' });
+      if (!r.ok) return null;
+      ffCache = await r.json();
+      return ffCache;
+    } catch (e) { return null; }
   }
 
   async function loadLongterm() {
@@ -128,16 +139,27 @@
             '중첩 경보: <b>' + (l.overlap ? 'ON (물가3%↑+재고↑)' : 'OFF') + '</b>' +
           '</div>' +
         '</div>' +
-        /* 4. 외국인 수급 */
-        '<div class="jcj-card">' +
-          '<div class="jcj-card-top"><span class="jcj-k">④ 외국인 수급 (자금순환)</span>' + toneTag(f.tone, f.label) + '</div>' +
-          '<div class="jcj-big mono">' + (f.latest && f.latest.v !== null ? (f.latest.v > 0 ? '+' : '') + f.latest.v.toFixed(1) + '조' : '-') + '</div>' +
-          '<div class="small muted">' + (f.latest ? U.esc(f.latest.q) + ' 비거주자 국내주식 순취득' : '분기 자료 대기') + '</div>' +
-          '<div class="jcj-meta">' +
-            (f.prev && f.prev.v !== null ? '직전(' + U.esc(f.prev.q) + '): <b class="mono">' + (f.prev.v > 0 ? '+' : '') + f.prev.v.toFixed(1) + '조</b><br>' : '') +
-            '<span class="muted">일별 KRX 외국인 순매도는 장중 별도 점검</span>' +
-          '</div>' +
-        '</div>' +
+        /* 4. 외국인 수급 (일별 코스피 우선) */
+        (f.mode === 'daily' && f.dailyLatest
+          ? '<div class="jcj-card">' +
+              '<div class="jcj-card-top"><span class="jcj-k">④ 외국인 수급 (코스피 일별)</span>' + toneTag(f.tone, f.label) + '</div>' +
+              '<div class="jcj-big mono">' + (f.dailyLatest.foreign > 0 ? '+' : '') + Number(f.dailyLatest.foreign).toLocaleString('ko-KR') + '억</div>' +
+              '<div class="small muted">' + U.esc(f.dailyLatest.date) + ' 코스피 외국인 순매수 (네이버 증권)</div>' +
+              '<div class="jcj-meta">' +
+                '최근 ' + Math.min(5, f.daysCount) + '일 누적: <b class="mono">' + (f.sum5 > 0 ? '+' : '') + Number(f.sum5).toLocaleString('ko-KR') + '억</b><br>' +
+                '누적(' + f.daysCount + '일): <b class="mono">' + (f.sum20 > 0 ? '+' : '') + Number(f.sum20).toLocaleString('ko-KR') + '억</b>' +
+                (f.streakSell >= 2 ? ' · 연속 순매도 ' + f.streakSell + '일' : '') +
+              '</div>' +
+            '</div>'
+          : '<div class="jcj-card">' +
+              '<div class="jcj-card-top"><span class="jcj-k">④ 외국인 수급 (자금순환)</span>' + toneTag(f.tone, f.label) + '</div>' +
+              '<div class="jcj-big mono">' + (f.latest && f.latest.v !== null ? (f.latest.v > 0 ? '+' : '') + f.latest.v.toFixed(1) + '조' : '-') + '</div>' +
+              '<div class="small muted">' + (f.latest ? U.esc(f.latest.q) + ' 비거주자 국내주식 순취득' : '수급 자료 대기') + '</div>' +
+              '<div class="jcj-meta">' +
+                (f.prev && f.prev.v !== null ? '직전(' + U.esc(f.prev.q) + '): <b class="mono">' + (f.prev.v > 0 ? '+' : '') + f.prev.v.toFixed(1) + '조</b><br>' : '') +
+                '<span class="muted">일별 코스피 외국인 수급 연결 중</span>' +
+              '</div>' +
+            '</div>') +
       '</div>';
   }
 
@@ -310,6 +332,7 @@
       kospiSeries: kospiSeries,
       econSeries: econSeries,
       releases: releases,
+      dailyForeign: ffCache,
       buffettPct: getBuffett()
     };
   }
@@ -330,6 +353,7 @@
 
   function ensure() {
     render();
+    loadForeignDaily().then(function (d) { if (d) render(); });
     if (global.MMRiskData && typeof global.MMRiskData.load === 'function') {
       global.MMRiskData.load().then(render, function () {});
     }

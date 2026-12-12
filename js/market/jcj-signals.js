@@ -169,28 +169,61 @@
     };
   }
 
-  /* 4. 외국인 수급 (자금순환 분기 기준) */
-  function evalForeignFlow(releases) {
+  /* 4. 외국인 수급 (일별 코스피 외국인 순매수 우선, 없으면 분기 자금순환) */
+  function evalForeignFlow(releases, dailyForeign) {
+    var dRows = dailyForeign && dailyForeign.rows ? dailyForeign.rows : null;
+    if (dRows && dRows.length) {
+      var sorted = dRows.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var cur = sorted[sorted.length - 1];
+      var last5 = sorted.slice(-5);
+      var last20 = sorted.slice(-20);
+      var sum5 = last5.reduce(function (s, r) { return s + (Number(r.foreign) || 0); }, 0);
+      var sum20 = last20.reduce(function (s, r) { return s + (Number(r.foreign) || 0); }, 0);
+      var streakSell = 0;
+      for (var i = sorted.length - 1; i >= 0; i--) {
+        if ((Number(sorted[i].foreign) || 0) < 0) streakSell++;
+        else break;
+      }
+
+      var status = 'ok', label = '외국인 순매수(일별)', tone = 'teal';
+      if ((last20.length >= 5 && sum20 < 0 && sum5 < 0) || streakSell >= 5) {
+        status = 'alert'; label = '외국인 지속 순매도'; tone = 'red';
+      } else if (sum5 < 0 || cur.foreign < 0) {
+        status = 'warn'; label = '외국인 순매도 주의'; tone = 'amber';
+      }
+      return {
+        mode: 'daily',
+        status: status, label: label, tone: tone,
+        dailyLatest: cur,
+        sum5: sum5,
+        sum20: sum20,
+        daysCount: sorted.length,
+        streakSell: streakSell,
+        latest: null, prev: null
+      };
+    }
+
     var bok = releases && releases.bok;
     var rows = bok && bok.quarters ? bok.quarters : null;
     if (!rows || !rows.length) {
-      return { status: 'na', label: '분기 자료 대기', tone: 'gray', latest: null, prev: null };
+      return { mode: 'none', status: 'na', label: '수급 자료 대기', tone: 'gray', latest: null, prev: null };
     }
     var q0 = rows[rows.length - 1];
     var q1 = rows.length > 1 ? rows[rows.length - 2] : null;
     var f0 = q0 && q0.row ? q0.row.equity : null;
     var f1 = q1 && q1.row ? q1.row.equity : null;
 
-    var status = 'ok', label = '외국인 순매수(분기)', tone = 'teal';
+    var status2 = 'ok', label2 = '외국인 순매수(분기)', tone2 = 'teal';
     if (f0 === null || f0 === undefined) {
-      status = 'na'; label = '자료 없음'; tone = 'gray';
+      status2 = 'na'; label2 = '자료 없음'; tone2 = 'gray';
     } else if (f0 < 0 && f1 !== null && f1 < 0) {
-      status = 'alert'; label = '외국인 연속 순매도(분기)'; tone = 'red';
+      status2 = 'alert'; label2 = '외국인 연속 순매도(분기)'; tone2 = 'red';
     } else if (f0 < 0) {
-      status = 'warn'; label = '외국인 순매도 전환(분기)'; tone = 'amber';
+      status2 = 'warn'; label2 = '외국인 순매도 전환(분기)'; tone2 = 'amber';
     }
     return {
-      status: status, label: label, tone: tone,
+      mode: 'quarterly',
+      status: status2, label: label2, tone: tone2,
       latest: q0 ? { q: q0.quarter, v: f0 } : null,
       prev: q1 ? { q: q1.quarter, v: f1 } : null
     };
@@ -202,7 +235,7 @@
     var overheat = evalOverheat(o.kospiSeries);
     var kim = evalKimModel(o.econSeries, o.buffettPct);
     var lee = evalLeeModel(o.econSeries);
-    var foreign = evalForeignFlow(o.releases);
+    var foreign = evalForeignFlow(o.releases, o.dailyForeign);
 
     var warnCount = 0;
     [overheat, kim, lee, foreign].forEach(function (x) {

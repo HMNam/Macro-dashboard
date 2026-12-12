@@ -52,6 +52,19 @@
   var ff = J.evalForeignFlow({ bok: { quarters: [{ quarter: '2026Q1', row: { equity: -5.2 } }, { quarter: '2026Q2', row: { equity: -8.1 } }] } });
   assert(ff.status === 'alert', 'Consecutive foreign selling should alert');
 
+
+  // 4b. Daily foreign flow
+  var df = J.evalForeignFlow(null, {
+    rows: [
+      { date: '2026-12-07', foreign: -1000 },
+      { date: '2026-12-08', foreign: -2000 },
+      { date: '2026-12-09', foreign: -3000 },
+      { date: '2026-12-10', foreign: -4000 },
+      { date: '2026-12-11', foreign: -5000 }
+    ]
+  });
+  assert(df.mode === 'daily' && df.status === 'alert' && df.streakSell === 5 && df.sum5 === -15000, '5-day foreign selling should alert');
+
   // 5. Evaluate all
   var all = J.evaluateAll({
     kospiSeries: sAlert,
