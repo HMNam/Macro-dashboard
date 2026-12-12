@@ -95,10 +95,34 @@
     function files(prefix) { var a = []; for (var i = 1; i <= n; i++) a.push('pos/' + prefix + '_' + i + '.json'); return a; }
     var keys = ['all', 'cap', 'seoul', 'gg'];
     var sale = {}, jeon = {};
-    await Promise.all(keys.map(async function (k) {
-      sale[k] = await ecos(files(F.sale[k]));
-      jeon[k] = await ecos(files(F.jeonse[k]));
-    }));
+    var kbFeed = null;
+    await Promise.all([
+      Promise.all(keys.map(async function (k) {
+        sale[k] = await ecos(files(F.sale[k]));
+        jeon[k] = await ecos(files(F.jeonse[k]));
+      })),
+      getJson('pos/kb_bubble_feed.json').then(function (d) { kbFeed = d; }, function () {})
+    ]);
+    if (kbFeed && kbFeed.sale && kbFeed.jeonse) {
+      keys.forEach(function (k) {
+        var ks = Object.keys(sale[k]).sort();
+        var lastS = ks[ks.length - 1];
+        var kj = Object.keys(jeon[k]).sort();
+        var lastJ = kj[kj.length - 1];
+        if (lastS && kbFeed.sale[k] && kbFeed.sale[k][lastS]) {
+          var rS = sale[k][lastS] / kbFeed.sale[k][lastS];
+          Object.keys(kbFeed.sale[k]).sort().forEach(function (t) {
+            if (t > lastS) sale[k][t] = kbFeed.sale[k][t] * rS;
+          });
+        }
+        if (lastJ && kbFeed.jeonse[k] && kbFeed.jeonse[k][lastJ]) {
+          var rJ = jeon[k][lastJ] / kbFeed.jeonse[k][lastJ];
+          Object.keys(kbFeed.jeonse[k]).sort().forEach(function (t) {
+            if (t > lastJ) jeon[k][t] = kbFeed.jeonse[k][t] * rJ;
+          });
+        }
+      });
+    }
     var RS = { all: R.saleAll, cap: R.saleCap, seoul: R.saleSeoul, gg: R.saleGG };
     var RJ = { all: R.jeonseAll, cap: R.jeonseCap, seoul: R.jeonseSeoul, gg: R.jeonseGG };
     var out = { seoul: {}, capital: {}, gyeonggi: {} };

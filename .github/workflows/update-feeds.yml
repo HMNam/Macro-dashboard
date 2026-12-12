@@ -23,6 +23,7 @@ jobs:
       - name: Run feed updater
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
         run: python3 scripts/update_feeds.py
 
       - name: Commit and push if changed
