@@ -1,8 +1,8 @@
 {
   "contractVersion": 1,
   "description": "리스크 지표 데이터 연결 계약. 실데이터는 Yahoo Finance chart API(adjclose, 일별)로 수집해 이 계약에 등록했습니다. 브라우저는 동일출처에서 이 manifest와 여기에 선언된 CSV만 읽습니다.",
-  "updatedAt": "2026-12-06",
-  "asOf": "2026-12-04",
+  "updatedAt": "2026-12-12",
+  "asOf": "2026-12-11",
   "source": {
     "provider": "Yahoo Finance chart API",
     "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}?range=5y&interval=1d&events=div%2Csplit",
@@ -19,7 +19,11 @@
   },
   "csvFormat": {
     "header": "date,close  (또는 Date,Close / Date,Adj Close / date,adjclose)",
-    "dateFormats": ["YYYY-MM-DD", "YYYY/MM/DD", "YYYYMMDD"],
+    "dateFormats": [
+      "YYYY-MM-DD",
+      "YYYY/MM/DD",
+      "YYYYMMDD"
+    ],
     "close": "음수/0/빈 값은 무효 행으로 제외합니다.",
     "encoding": "UTF-8 (BOM 허용)",
     "rules": [
@@ -68,21 +72,156 @@
       "criteria": "대표 섹터 1종목씩 · 중복 테마/레버리지/인버스/광범위 지수 제외 · 편입일 명시",
       "note": "영상의 45종목 목록은 확인되지 않았습니다. 아래 15종은 사용자가 지정한 고정 유니버스이며, 영상 목록과 같다고 주장하지 않습니다.",
       "etfs": [
-        { "ticker": "091160", "name": "KODEX 반도체", "sector": "반도체", "symbol": "091160.KS", "file": "data/feeds/risk/091160.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "091170", "name": "KODEX 은행", "sector": "은행", "symbol": "091170.KS", "file": "data/feeds/risk/091170.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "091180", "name": "KODEX 자동차", "sector": "자동차", "symbol": "091180.KS", "file": "data/feeds/risk/091180.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "117460", "name": "KODEX 에너지화학", "sector": "에너지화학", "symbol": "117460.KS", "file": "data/feeds/risk/117460.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "117680", "name": "KODEX 철강", "sector": "철강", "symbol": "117680.KS", "file": "data/feeds/risk/117680.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "102960", "name": "KODEX 기계장비", "sector": "기계장비", "symbol": "102960.KS", "file": "data/feeds/risk/102960.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "140710", "name": "KODEX 운송", "sector": "운송", "symbol": "140710.KS", "file": "data/feeds/risk/140710.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "117700", "name": "KODEX 건설", "sector": "건설", "symbol": "117700.KS", "file": "data/feeds/risk/117700.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "266420", "name": "KODEX 헬스케어", "sector": "헬스케어", "symbol": "266420.KS", "file": "data/feeds/risk/266420.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "305720", "name": "KODEX 2차전지산업", "sector": "2차전지", "symbol": "305720.KS", "file": "data/feeds/risk/305720.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "140700", "name": "KODEX 보험", "sector": "보험", "symbol": "140700.KS", "file": "data/feeds/risk/140700.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "228790", "name": "TIGER 화장품", "sector": "화장품", "symbol": "228790.KS", "file": "data/feeds/risk/228790.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "228800", "name": "TIGER 여행레저", "sector": "여행레저", "symbol": "228800.KS", "file": "data/feeds/risk/228800.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "157490", "name": "TIGER 소프트웨어", "sector": "소프트웨어", "symbol": "157490.KS", "file": "data/feeds/risk/157490.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" },
-        { "ticker": "139280", "name": "TIGER 200 필수소비재", "sector": "필수소비재", "symbol": "139280.KS", "file": "data/feeds/risk/139280.csv", "rows": 1200, "lastDate": "2026-12-04", "inclusionDate": "2026-12-06" }
+        {
+          "ticker": "091160",
+          "name": "KODEX 반도체",
+          "sector": "반도체",
+          "symbol": "091160.KS",
+          "file": "data/feeds/risk/091160.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "091170",
+          "name": "KODEX 은행",
+          "sector": "은행",
+          "symbol": "091170.KS",
+          "file": "data/feeds/risk/091170.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "091180",
+          "name": "KODEX 자동차",
+          "sector": "자동차",
+          "symbol": "091180.KS",
+          "file": "data/feeds/risk/091180.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "117460",
+          "name": "KODEX 에너지화학",
+          "sector": "에너지화학",
+          "symbol": "117460.KS",
+          "file": "data/feeds/risk/117460.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "117680",
+          "name": "KODEX 철강",
+          "sector": "철강",
+          "symbol": "117680.KS",
+          "file": "data/feeds/risk/117680.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "102960",
+          "name": "KODEX 기계장비",
+          "sector": "기계장비",
+          "symbol": "102960.KS",
+          "file": "data/feeds/risk/102960.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "140710",
+          "name": "KODEX 운송",
+          "sector": "운송",
+          "symbol": "140710.KS",
+          "file": "data/feeds/risk/140710.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "117700",
+          "name": "KODEX 건설",
+          "sector": "건설",
+          "symbol": "117700.KS",
+          "file": "data/feeds/risk/117700.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "266420",
+          "name": "KODEX 헬스케어",
+          "sector": "헬스케어",
+          "symbol": "266420.KS",
+          "file": "data/feeds/risk/266420.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "305720",
+          "name": "KODEX 2차전지산업",
+          "sector": "2차전지",
+          "symbol": "305720.KS",
+          "file": "data/feeds/risk/305720.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "140700",
+          "name": "KODEX 보험",
+          "sector": "보험",
+          "symbol": "140700.KS",
+          "file": "data/feeds/risk/140700.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "228790",
+          "name": "TIGER 화장품",
+          "sector": "화장품",
+          "symbol": "228790.KS",
+          "file": "data/feeds/risk/228790.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "228800",
+          "name": "TIGER 여행레저",
+          "sector": "여행레저",
+          "symbol": "228800.KS",
+          "file": "data/feeds/risk/228800.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "157490",
+          "name": "TIGER 소프트웨어",
+          "sector": "소프트웨어",
+          "symbol": "157490.KS",
+          "file": "data/feeds/risk/157490.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        },
+        {
+          "ticker": "139280",
+          "name": "TIGER 200 필수소비재",
+          "sector": "필수소비재",
+          "symbol": "139280.KS",
+          "file": "data/feeds/risk/139280.csv",
+          "rows": 1200,
+          "lastDate": "2026-12-04",
+          "inclusionDate": "2026-12-06"
+        }
       ]
     },
     "kospi": {

@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import time
 import urllib.request
 from pathlib import Path
 
@@ -21,13 +22,21 @@ FEEDS = ROOT / "data" / "feeds"
 UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
 
 
-def fetch_text(url: str, timeout: int = 25, headers: dict | None = None) -> str:
+def fetch_text(url: str, timeout: int = 25, headers: dict | None = None, retries: int = 3) -> str:
     hdrs = {"User-Agent": UA}
     if headers:
         hdrs.update(headers)
-    req = urllib.request.Request(url, headers=hdrs)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    last_err = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=hdrs)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+        except Exception as e:
+            last_err = e
+            if attempt < retries - 1:
+                time.sleep(1.5 * (attempt + 1))
+    raise last_err
 
 
 def fetch_json(url: str, timeout: int = 25, headers: dict | None = None) -> dict:
@@ -67,13 +76,25 @@ def compute_yoy(monthly: dict[str, float], start_ym: str = "1980-01") -> dict[st
     return out
 
 
+def safe_fred(series_id: str) -> dict[str, float]:
+    try:
+        return parse_fred_csv(fetch_text(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}", timeout=30))
+    except Exception as e:
+        print(f"  -> [경고] FRED {series_id} 실패: {e}")
+        return {}
+
+
 def build_longterm_feed() -> None:
     print("[1/4] 장기 백테스트 데이터 수집 중 (1980~현재 FRED + OECD)...")
-    us_cpi = compute_yoy(parse_fred_csv(fetch_text("https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL")))
-    us_ppi = compute_yoy(parse_fred_csv(fetch_text("https://fred.stlouisfed.org/graph/fredgraph.csv?id=PPIACO")))
-    kr_idx = parse_fred_csv(fetch_text("https://fred.stlouisfed.org/graph/fredgraph.csv?id=SPASTT01KRM661N"))
-    kr_cpi_fred = compute_yoy(parse_fred_csv(fetch_text("https://fred.stlouisfed.org/graph/fredgraph.csv?id=KORCPIALLMINMEI")))
-    kr_ppi_fred = compute_yoy(parse_fred_csv(fetch_text("https://fred.stlouisfed.org/graph/fredgraph.csv?id=KORPROINDMISMEI")))
+    us_cpi = compute_yoy(safe_fred("CPIAUCSL"))
+    us_ppi = compute_yoy(safe_fred("PPIACO"))
+    kr_idx = safe_fred("SPASTT01KRM661N")
+    kr_cpi_fred = compute_yoy(safe_fred("KORCPIALLMINMEI"))
+    kr_ppi_fred = compute_yoy(safe_fred("KORPROINDMISMEI"))
+
+    if not kr_idx and not us_cpi:
+        print("  -> [안내] 장기 데이터 수집 결과 없음 — 기존 커밋본 유지")
+        return
 
     kr_cpi = dict(kr_cpi_fred)
     oecd_cpi_path = FEEDS / "econ" / "oecd_cpi_kr.csv"
@@ -95,6 +116,8 @@ def build_longterm_feed() -> None:
         m for m in (set(kr_idx) | set(us_cpi) | set(us_ppi) | set(kr_cpi) | set(kr_ppi_fred))
         if m >= "1981-01"
     )
+    if not months:
+        return
     rows = []
     for m in months:
         rows.append({
@@ -119,6 +142,9 @@ def build_longterm_feed() -> None:
 def update_yahoo_risk_feeds() -> None:
     print("[2/4] Yahoo Finance 리스크 CSV 갱신 중...")
     man_path = FEEDS / "risk" / "manifest.json"
+    if not man_path.exists():
+        print("  -> [안내] risk/manifest.json 없음 — 건너뜀")
+        return
     man = json.loads(man_path.read_text(encoding="utf-8"))
 
     targets = []
@@ -165,6 +191,9 @@ def update_yahoo_risk_feeds() -> None:
 def update_econ_csv_feeds() -> None:
     print("[3/4] FRED / OECD 경제지표 CSV 갱신 중...")
     man_path = FEEDS / "econ" / "manifest.json"
+    if not man_path.exists():
+        print("  -> [안내] econ/manifest.json 없음 — 건너뜀")
+        return
     man = json.loads(man_path.read_text(encoding="utf-8"))
     seen_files: set[str] = set()
     for _, meta in man.get("series", {}).items():
@@ -199,7 +228,6 @@ def update_ecos_feeds(api_key: str) -> None:
         url = f"https://ecos.bok.or.kr/api/StatisticSearch/{api_key}/json/kr/1/1000/{stat_code}/M/{start_ym}/{end_ym}/{item_path}"
         return fetch_json(url, timeout=20)
 
-    # 1) ecos-manifest.json 내 최신 윈도우 갱신
     man_path = FEEDS / "ecos-manifest.json"
     if man_path.exists():
         man = json.loads(man_path.read_text(encoding="utf-8"))
@@ -221,7 +249,6 @@ def update_ecos_feeds(api_key: str) -> None:
             except Exception as e:
                 print(f"  -> [경고] ECOS {s['id']} 실패: {e}")
 
-    # 2) econ/pos 주요 최신 윈도우 (재고·출하·BSI·CCSI·예금금리·선행/동행·KB부동산)
     extra_targets = [
         ("econ/inv_6.json", "901Y032", "202510", ["I11A", "6"]),
         ("econ/shp_6.json", "901Y032", "202510", ["I11A", "4"]),
@@ -272,19 +299,27 @@ def main() -> None:
         build_longterm_feed()
         return
 
-    update_yahoo_risk_feeds()
-    update_econ_csv_feeds()
-    build_longterm_feed()
+    for fn in (update_yahoo_risk_feeds, update_econ_csv_feeds, build_longterm_feed):
+        try:
+            fn()
+        except Exception as e:
+            print(f"[경고] {fn.__name__} 예외 무시하고 계속 진행: {e}")
 
     ecos_key = os.environ.get("ECOS_API_KEY", "").strip()
     if ecos_key:
-        update_ecos_feeds(ecos_key)
+        try:
+            update_ecos_feeds(ecos_key)
+        except Exception as e:
+            print(f"[경고] update_ecos_feeds 예외: {e}")
     else:
         print("[안내] ECOS_API_KEY 미설정 — ECOS JSON은 기존 커밋본을 유지합니다.")
 
     krx_key = os.environ.get("KRX_API_KEY", "").strip()
     if krx_key:
-        update_krx_per(krx_key)
+        try:
+            update_krx_per(krx_key)
+        except Exception as e:
+            print(f"[경고] update_krx_per 예외: {e}")
 
 
 if __name__ == "__main__":

@@ -33,6 +33,7 @@ jobs:
           git add data/feeds/
           if ! git diff --cached --quiet; then
             git commit -m "chore: auto-update macro & risk feeds ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase || true
             git push
           else
             echo "No feed changes."
