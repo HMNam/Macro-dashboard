@@ -324,7 +324,7 @@
 
   function gatherInputs() {
     var rd = global.MMRiskData ? global.MMRiskData.state() : null;
-    var kospiSeries = (rd && rd.kr && rd.kr.kospi && rd.kr.kospi.series) ? rd.kr.kospi.series : null;
+    var kospiSeries = (rd && rd.kr && rd.kr.kospi) ? (Array.isArray(rd.kr.kospi) ? rd.kr.kospi : (rd.kr.kospi.series || null)) : null;
     var econ = global.MMEconEngine ? global.MMEconEngine.current() : null;
     var econSeries = econ ? econ.series : null;
     var releases = econ ? econ.releases : null;
