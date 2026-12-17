@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-17",
   "unit": "억원",
   "source": "네이버 증권 KOSPI 투자자별 매매동향 (m.stock.naver.com/api/index/KOSPI/trend)",
   "rows": [
@@ -20,6 +20,12 @@
       "foreign": -9334,
       "personal": -2052,
       "institutional": 2154
+    },
+    {
+      "date": "2026-12-17",
+      "foreign": -2607,
+      "personal": -1146,
+      "institutional": 3575
     }
   ]
 }
