@@ -1,7 +1,7 @@
 {
   "contractVersion": 1,
   "description": "리스크 지표 데이터 연결 계약. 실데이터는 Yahoo Finance chart API(adjclose, 일별)로 수집해 이 계약에 등록했습니다. 브라우저는 동일출처에서 이 manifest와 여기에 선언된 CSV만 읽습니다.",
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "asOf": "2026-12-24",
   "source": {
     "provider": "Yahoo Finance chart API",
